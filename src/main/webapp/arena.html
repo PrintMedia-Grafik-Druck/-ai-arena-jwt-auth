@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Coding UI Mockup</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom styles for animations and layout */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .sidebar {
+            width: 320px;
+            transition: width 0.3s ease-in-out;
+            overflow: hidden;
+        }
+        .sidebar.closed {
+            width: 0;
+        }
+        
+        /* The pop-up animation for bonus points */
+        .bonus-animation {
+            position: fixed; /* Use fixed to ensure it's always visible */
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-shadow: 0 0 5px currentColor, 0 0 15px currentColor;
+            animation: bounceUpAndFade 1.5s forwards;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        @keyframes bounceUpAndFade {
+            0% {
+                transform: translateY(0) scale(1) translateX(-50%);
+                opacity: 1;
+            }
+            30% {
+                transform: translateY(-20px) scale(1.2) translateX(-50%);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-60px) scale(0.8) translateX(-50%);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden font-sans antialiased transition-colors duration-300 bg-gray-900 text-gray-100">
+
+    <!-- Bonus Bar at the top -->
+    <div id="bonus-bars" class="flex-shrink-0 flex items-center justify-around p-4 border-b border-gray-700 bg-gray-800 relative">
+        <!-- Bonus bars will be rendered here by JavaScript -->
+    </div>
+
+    <div class="flex flex-1 overflow-hidden">
+
+        <!-- Left Column: Problem Description / Project Structure Tabs -->
+        <div id="sidebar-container" class="flex-shrink-0 flex flex-col sidebar bg-gray-800 border-r border-gray-700">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <div class="flex-1 flex gap-2">
+                    <button id="problem-tab" class="py-2 px-4 rounded-md transition-colors bg-purple-600 text-white">Problem</button>
+                    <button id="structure-tab" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Structure</button>
+                </div>
+                <button id="close-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors ml-2">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div id="sidebar-content" class="flex-1 overflow-y-auto">
+                <!-- Content will be rendered here by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Middle Column: Gemini Prompt and Output Tabs -->
+        <div class="flex-1 flex flex-col border-r border-gray-700">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800">
+                <div class="flex items-center gap-2">
+                    <button id="open-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors hidden">
+                        <i data-lucide="panel-left" class="w-5 h-5"></i>
+                    </button>
+                    <h1 class="text-lg font-bold">Vibe Workspace</h1>
+                </div>
+                <button id="theme-toggle-btn" class="p-2 rounded-full hover:bg-gray-700">
+                    <i data-lucide="moon" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Gemini Prompt Widget -->
+            <div class="flex-1 flex flex-col min-h-0">
+                <div class="flex flex-col gap-2 p-4 border-t border-gray-700 bg-gray-800">
+                    <div class="flex items-center gap-2 text-white">
+                        <i data-lucide="sparkles" class="w-5 h-5 text-purple-400"></i>
+                        <span class="font-semibold">Gemini Prompt</span>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <textarea id="prompt-input" class="flex-grow min-h-[100px] p-2 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm" placeholder="Enter a prompt to generate code...">Generate code for a simple React counter component.</textarea>
+                        
+                        <!-- Buttons for the multi-step process -->
+                        <div class="flex items-center gap-2">
+                            <!-- Generate Button -->
+                            <button id="generate-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-purple-600 text-white font-medium hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                                <span id="generate-icon"><i data-lucide="send" class="w-5 h-5 mr-2"></i></i></span>
+                                <span id="generate-text">Generate Output</span>
+                            </button>
+                            <!-- Test Button -->
+                            <button id="test-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                                <i data-lucide="play" class="w-5 h-5 mr-2"></i>
+                                <span>Test Code</span>
+                            </button>
+                            <!-- Submit Button -->
+                            <button id="submit-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-green-600 text-white font-medium hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                                <i data-lucide="check" class="w-5 h-5 mr-2"></i>
+                                <span>Submit Score</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Output Tabs Widget -->
+                <div class="flex flex-col flex-1 min-h-0">
+                    <div id="output-tabs-container" class="flex border-b border-gray-700 bg-gray-800 text-sm overflow-x-auto">
+                        <!-- Tabs will be rendered here by JavaScript -->
+                    </div>
+                    <div id="editor-content" class="flex-1 overflow-y-auto p-4 bg-gray-900">
+                        <!-- Editor content will be rendered here by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Score and Build Output -->
+        <div class="flex-shrink-0 flex flex-col w-96 bg-gray-800 border-l border-gray-700">
+            <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                <span class="text-lg font-bold">Build & Score</span>
+                <i data-lucide="play" class="w-5 h-5 text-green-400"></i>
+            </div>
+            <div class="p-4 flex-1 overflow-y-auto">
+                <!-- Score Info Widget -->
+                <div id="score-widget" class="bg-gray-900 rounded-lg p-4 mb-4 shadow-lg">
+                    <!-- Score info will be rendered here by JavaScript -->
+                </div>
+
+                <!-- Build Text Test Window -->
+                <div class="bg-gray-900 rounded-lg p-4 shadow-lg flex flex-col min-h-[400px]">
+                    <div class="flex items-center gap-2 mb-2">
+                        <i data-lucide="terminal" class="w-5 h-5 text-cyan-400"></i>
+                        <h2 class="font-bold text-lg">Build Log</h2>
+                    </div>
+                    <pre id="build-log" class="flex-1 whitespace-pre-wrap text-xs leading-relaxed text-gray-300 overflow-y-auto font-mono">
+                        > Starting build process...
+                    </pre>
+                    <div id="loading-indicator" class="hidden flex items-center gap-2 text-yellow-400 mt-2">
+                        <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Running build...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Base URL - *** IMPORTANT: Replace with your actual backend API URL ***
+        // For local development, this might be something like 'http://localhost:8080' or similar
+        const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
+
+        // Firebase imports for Canvas environment (if applicable, remove if not used)
+        // const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        // const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        // const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        // let auth; // Defined for Firebase auth, but not directly used in this snippet's logic
+        // let userId; // This will now be derived or generated
+
+        // --- State Management ---
+        let state = {
+            isSidebarOpen: true,
+            theme: 'dark',
+            geminiOutput: {
+                'file1.js': `// A sample file generated by Gemini
+function greet(name) {
+  console.log(\`Hello, \${name}!\`);
+}
+greet('World');
+`,
+                'file2.md': `# My Project Readme
+This is a simple project to demonstrate a multi-file output.
+`,
+            },
+            activeTab: 'file1.js',
+            isLoading: false,
+            buildLog: '> Starting build process...',
+            activeLeftTab: 'problem',
+            timeBonus: 0,
+            promptsBonus: 0,
+            accuracyBonus: 0,
+            speedBonus: 180, // This is a countdown bonus
+            timeBonusCountdown: 3000, // This is a countdown for a fixed bonus
+            speedInterval: null,
+            timeInterval: null,
+            step: 'prompt', // 'prompt', 'test', 'submit'
+            userId: 'user123' // *** NEW: A static user ID for demonstration ***
+        };
+
+        // --- DOM Elements ---
+        const body = document.body;
+        const sidebarContainer = document.getElementById('sidebar-container');
+        const sidebarContent = document.getElementById('sidebar-content');
+        const openSidebarBtn = document.getElementById('open-sidebar-btn');
+        const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+        const themeToggleBtn = document.getElementById('theme-toggle-btn');
+        const problemTabBtn = document.getElementById('problem-tab');
+        const structureTabBtn = document.getElementById('structure-tab');
+        const promptInput = document.getElementById('prompt-input');
+        const generateBtn = document.getElementById('generate-btn');
+        const generateIcon = document.getElementById('generate-icon');
+        const generateText = document.getElementById('generate-text');
+        const testBtn = document.getElementById('test-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const outputTabsContainer = document.getElementById('output-tabs-container');
+        const editorContent = document.getElementById('editor-content');
+        const bonusBarsContainer = document.getElementById('bonus-bars');
+        const scoreWidget = document.getElementById('score-widget');
+        const buildLogElement = document.getElementById('build-log');
+        const loadingIndicator = document.getElementById('loading-indicator');
+
+        // --- Utility Functions ---
+        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        /**
+         * Creates an animated bonus popup.
+         * @param {number} points The number of points to display.
+         * @param {string} color The Tailwind CSS color class (e.g., 'text-green-400').
+         */
+        const animateBonus = (points, color) => {
+            const popup = document.createElement('div');
+            popup.textContent = `+${points}`;
+            popup.classList.add('bonus-animation', color);
+            
+            // Set the initial position to be above the bonus bars
+            popup.style.top = `${bonusBarsContainer.getBoundingClientRect().bottom - 10}px`;
+            
+            document.body.appendChild(popup);
+            
+            // Clean up the element after the animation
+            setTimeout(() => {
+                popup.remove();
+            }, 1500);
+        };
+
+        /**
+         * Generic function to make API calls.
+         * @param {string} method HTTP method (GET, POST).
+         * @param {string} path API endpoint path.
+         * @param {Object} [body=null] Request body for POST.
+         * @returns {Promise<Object>} JSON response from the API.
+         */
+        async function callApi(method, path, body = null) {
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            // If you had an auth token (e.g., from Firebase Auth), you'd add it here:
+            // if (auth && auth.currentUser) {
+            //     const token = await auth.currentUser.getIdToken();
+            //     headers['Authorization'] = `Bearer ${token}`;
+            // }
+
+            const config = {
+                method: method,
+                headers: headers
+            };
+
+            if (body) {
+                config.body = JSON.stringify(body);
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}${path}`, config);
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API call to ${path} failed with status ${response.status}: ${errorText}`);
+                }
+                return await response.json();
+            } catch (error) {
+                console.error(`API call ${method} ${path} failed:`, error);
+                throw error;
+            }
+        }
+
+        // --- UI Rendering Functions ---
+
+        /**
+         * Renders the bonus bars at the top of the UI.
+         */
+        const renderBonusBars = () => {
+            const bonusData = [
+                { title: 'Time', icon: 'clock', value: state.timeBonusCountdown, max: 3000, unit: ' pts', color: 'sky-400', id: 'time-bonus-bar' },
+                { title: 'Prompts', icon: 'message-square', value: state.promptsBonus, max: 1000, unit: ' pts', color: 'teal-400', id: 'prompts-bonus-bar' },
+                { title: 'Speed', icon: 'fast-forward', value: state.speedBonus, max: 180, unit: ' s', color: 'yellow-400', id: 'speed-bonus-bar' },
+                { title: 'Accuracy', icon: 'clipboard-check', value: state.accuracyBonus, max: 1000, unit: ' pts', color: 'green-400', id: 'accuracy-bonus-bar' },
+            ];
+
+            bonusBarsContainer.innerHTML = bonusData.map(bonus => {
+                const percentage = bonus.max > 0 ? (Math.max(0, bonus.value) / bonus.max) * 100 : 0;
+                const progressColor = bonus.value > bonus.max * 0.6 ? 'bg-green-500' : bonus.value > bonus.max * 0.3 ? 'bg-yellow-500' : 'bg-red-500';
+
+                return `
+                    <div class="flex-1 flex flex-col items-center gap-1">
+                        <div class="flex items-center gap-1">
+                            <i data-lucide="${bonus.icon}" class="w-5 h-5 text-${bonus.color}"></i>
+                            <span class="font-medium">${bonus.title}</span>
+                        </div>
+                        <div class="w-full bg-gray-700 rounded-full h-2.5 relative">
+                            <div id="${bonus.id}" class="h-2.5 rounded-full transition-all duration-300 ${progressColor}" style="width: ${percentage}%;"></div>
+                        </div>
+                        <div class="text-sm font-mono text-gray-400">
+                            ${Math.max(0, bonus.value)}${bonus.unit}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons(); // Re-render Lucide icons
+        };
+
+        /**
+         * Renders the score widget on the right panel.
+         */
+        const renderScoreWidget = () => {
+            const totalScore = state.promptsBonus + state.accuracyBonus + state.timeBonus;
+            scoreWidget.innerHTML = `
+                <div class="flex items-center gap-2 mb-2">
+                    <i data-lucide="trophy" class="w-6 h-6 text-yellow-400"></i>
+                    <h2 class="font-bold text-lg">Current Score</h2>
+                </div>
+                <div class="flex flex-col gap-2 text-sm">
+                    <div class="flex items-center justify-between">
+                        <span>Time Bonus</span>
+                        <span class="text-green-400 font-bold">${state.timeBonus} pts</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>Prompts Bonus</span>
+                        <span class="text-green-400 font-bold">${state.promptsBonus} pts</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>Accuracy Bonus</span>
+                        <span class="text-green-400 font-bold">${state.accuracyBonus} pts</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>Speed Bonus</span>
+                        <span class="text-green-400 font-bold">${state.speedBonus} pts</span>
+                    </div>
+                    <div class="flex items-center justify-between font-bold text-lg border-t border-gray-700 pt-2 mt-2">
+                        <span>Total Score</span>
+                        <span class="text-purple-400">${totalScore} pts</span>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons(); // Re-render Lucide icons
+        };
+
+        /**
+         * Renders the tabs for the output files.
+         */
+        const renderEditorTabs = () => {
+            outputTabsContainer.innerHTML = Object.keys(state.geminiOutput).map(fileName => {
+                const isActive = state.activeTab === fileName;
+                const activeClasses = isActive ? 'text-purple-400 border-b-2 border-purple-400' : 'text-gray-400 hover:text-white';
+                const icon = fileName.endsWith('.js') ? 'file-code' : 'file-text';
+                return `
+                    <button class="flex items-center gap-2 py-2 px-4 border-r border-gray-700 transition-colors ${activeClasses}" data-file-name="${fileName}">
+                        <i data-lucide="${icon}" class="w-4 h-4"></i>
+                        <span>${fileName}</span>
+                    </button>
+                `;
+            }).join('');
+            lucide.createIcons(); // Re-render Lucide icons
+        };
+
+        /**
+         * Renders the content of the active editor tab.
+         */
+        const renderEditorContent = () => {
+            editorContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono">${state.geminiOutput[state.activeTab]}</pre>`;
+        };
+
+        /**
+         * Updates the problem/structure content in the left sidebar.
+         */
+        const renderSidebarContent = () => {
+            const problemDescription = `
+# Vibe Coding Challenge
+### **Challenge Description**
+Your task is to create a dynamic web application that displays a real-time clock and a motivational quote. The quote should be fetched from an external API.
+
+### **Project Structure**
+- \`index.html\`: Main HTML file.
+- \`style.css\`: Custom styling for the app.
+- \`script.js\`: Core logic for fetching the quote and updating the clock.
+
+**Hints:**
+- Use the \`fetch\` API to get data from a public quote API.
+- Update the clock using \`setInterval\`.
+`;
+            const projectStructure = `
+<ul class="space-y-2 p-4 text-sm">
+    <li class="flex items-center gap-2"><i data-lucide="folder" class="w-4 h-4 text-blue-400"></i><span>src</span></li>
+    <ul class="ml-4 space-y-2">
+        <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-4 h-4 text-yellow-400"></i><span>App.js</span></li>
+        <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-4 h-4 text-yellow-400"></i><span>index.js</span></li>
+    </ul>
+    <li class="flex items-center gap-2"><i data-lucide="folder" class="w-4 h-4 text-blue-400"></i><span>public</span></li>
+    <ul class="ml-4 space-y-2">
+        <li class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i><span>index.html</span></li>
+        <li class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i><span>manifest.json</span></li>
+    </ul>
+    <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-4 h-4 text-green-400"></i><span>package.json</span></li>
+    <li class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i><span>README.md</span></li>
+</ul>
+`;
+            if (state.activeLeftTab === 'problem') {
+                sidebarContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono p-4">${problemDescription}</pre>`;
+            } else {
+                sidebarContent.innerHTML = projectStructure;
+            }
+            lucide.createIcons();
+        };
+
+		/**
+		         * Sets the classes for the buttons based on the current step.
+		         */
+		        const updateButtonLayout = () => {
+		            const baseClasses = 'flex items-center justify-center p-2 rounded-md transition-all duration-300 font-medium disabled:bg-gray-600 disabled:cursor-not-allowed';
+		            const primaryClasses = 'flex-1 text-base h-12';
+		            const secondaryClasses = 'flex-grow text-sm h-10';
+
+		            // Reset all buttons by setting their className (which overwrites existing classes)
+		            // Then add the base classes back.
+		            generateBtn.className = `${baseClasses} bg-purple-600 text-white hover:bg-purple-700`;
+		            testBtn.className = `${baseClasses} bg-sky-600 text-white hover:bg-sky-700`;
+		            submitBtn.className = `${baseClasses} bg-green-600 text-white hover:bg-green-700`;
+
+		            // Now, add the primary/secondary classes by splitting them
+		            if (state.step === 'prompt') {
+		                generateBtn.classList.add(...primaryClasses.split(' '));
+		                testBtn.classList.add(...secondaryClasses.split(' '));
+		                submitBtn.classList.add(...secondaryClasses.split(' '));
+		            } else if (state.step === 'test') {
+		                generateBtn.classList.add(...secondaryClasses.split(' '));
+		                testBtn.classList.add(...primaryClasses.split(' '));
+		                submitBtn.classList.add(...secondaryClasses.split(' '));
+		            } else if (state.step === 'submit') {
+		                generateBtn.classList.add(...secondaryClasses.split(' '));
+		                testBtn.classList.add(...secondaryClasses.split(' '));
+		                submitBtn.classList.add(...primaryClasses.split(' '));
+		            }
+		        };
+				
+        /**
+         * The main render function to update the entire UI.
+         */
+        const renderUI = () => {
+            // Update theme classes on body
+            body.className = `flex flex-col h-screen overflow-hidden font-sans antialiased transition-colors duration-300 ${state.theme === 'dark' ? 'bg-gray-900 text-gray-100' : 'bg-gray-100 text-gray-900'}`;
+            
+            // Update panel classes
+            document.querySelectorAll('.bg-gray-800').forEach(el => el.classList.toggle('bg-gray-200', state.theme === 'light'));
+            document.querySelectorAll('.border-gray-700').forEach(el => el.classList.toggle('border-gray-300', state.theme === 'light'));
+            document.querySelectorAll('.bg-gray-900').forEach(el => el.classList.toggle('bg-gray-50', state.theme === 'light'));
+            document.querySelectorAll('.hover\\:bg-gray-700').forEach(el => el.classList.toggle('hover:bg-gray-300', state.theme === 'light'));
+
+            // Toggle sidebar visibility
+            sidebarContainer.classList.toggle('sidebar', state.isSidebarOpen);
+            sidebarContainer.classList.toggle('closed', !state.isSidebarOpen);
+            openSidebarBtn.classList.toggle('hidden', state.isSidebarOpen);
+            
+            // Toggle theme icon
+            themeToggleBtn.innerHTML = `<i data-lucide="${state.theme === 'dark' ? 'moon' : 'sun'}" class="w-5 h-5"></i>`;
+
+            // Update tab button classes
+            problemTabBtn.className = `py-2 px-4 rounded-md transition-colors ${state.activeLeftTab === 'problem' ? 'bg-purple-600 text-white' : 'hover:bg-gray-700'}`;
+            structureTabBtn.className = `py-2 px-4 rounded-md transition-colors ${state.activeLeftTab === 'structure' ? 'bg-purple-600 text-white' : 'hover:bg-gray-700'}`;
+
+            // Render all dynamic components
+            renderBonusBars();
+            renderScoreWidget();
+            renderEditorTabs();
+            renderEditorContent();
+            renderSidebarContent();
+            updateButtonLayout();
+            lucide.createIcons();
+        };
+
+        // --- Event Handlers & Core Logic ---
+
+        /**
+         * Fetches the UI state from the backend.
+         */
+        const loadUIState = async () => {
+            console.log(`Attempting to load UI state for user: ${state.userId}`);
+            try {
+                // Endpoint: GET /api/ui-state/{userId}
+                const loadedState = await callApi('GET', `ui-state/ui-state/${state.userId}`);
+                console.log('UI State loaded from backend:', loadedState);
+
+                // Update relevant parts of the frontend state from loaded data
+                // Only update properties that exist in the loadedState to avoid overwriting defaults
+                state.theme = loadedState.theme || state.theme;
+                state.geminiOutput = loadedState.geminiOutput || state.geminiOutput;
+                state.activeTab = loadedState.activeTab || state.activeTab;
+                state.buildLog = loadedState.buildLog || state.buildLog;
+                state.activeLeftTab = loadedState.activeLeftTab || state.activeLeftTab;
+                state.timeBonus = loadedState.timeBonus || state.timeBonus;
+                state.promptsBonus = loadedState.promptsBonus || state.promptsBonus;
+                state.accuracyBonus = loadedState.accuracyBonus || state.accuracyBonus;
+                state.speedBonus = loadedState.speedBonus || state.speedBonus;
+                state.timeBonusCountdown = loadedState.timeBonusCountdown || state.timeBonusCountdown;
+                state.step = loadedState.step || state.step;
+                state.isSidebarOpen = typeof loadedState.isSidebarOpen === 'boolean' ? loadedState.isSidebarOpen : state.isSidebarOpen;
+
+
+                buildLogElement.textContent = state.buildLog; // Update visible build log
+
+                renderUI(); // Re-render the UI with the loaded state
+                console.log('UI State updated from backend.');
+
+            } catch (error) {
+                console.error('Error loading UI state:', error);
+                // Optionally display an error to the user in a message box
+                // For this UI, we'll just log to console
+            }
+        };
+
+        /**
+         * Saves the current UI state to the backend.
+         */
+        const saveUIState = async () => {
+            console.log(`Attempting to save UI state for user: ${state.userId}`);
+            // Create a simplified state object to send, excluding functions/intervals
+            const stateToSave = {
+                theme: state.theme,
+                geminiOutput: state.geminiOutput,
+                activeTab: state.activeTab,
+                buildLog: state.buildLog,
+                activeLeftTab: state.activeLeftTab,
+                timeBonus: state.timeBonus,
+                promptsBonus: state.promptsBonus,
+                accuracyBonus: state.accuracyBonus,
+                speedBonus: state.speedBonus,
+                timeBonusCountdown: state.timeBonusCountdown,
+                step: state.step,
+                isSidebarOpen: state.isSidebarOpen,
+                // Add any other relevant state variables
+            };
+
+            try {
+                // Endpoint: POST /api/save-ui-state
+                await callApi('POST', `ui-state/save-ui-state`, {
+                    userId: state.userId,
+                    uiState: stateToSave
+                });
+                console.log('UI State saved to backend.');
+            } catch (error) {
+                console.error('Error saving UI state:', error);
+                // Optionally display an error to the user
+            }
+        };
+
+        /**
+         * Simulates generating code and awards a prompts bonus.
+         */
+        const generateCode = async () => {
+            if (state.isLoading) return;
+            state.isLoading = true;
+            promptInput.disabled = true;
+            generateBtn.disabled = true;
+            generateIcon.innerHTML = `
+                <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            `;
+            generateText.textContent = 'Generating...';
+            
+            state.buildLog = `> Generating output based on prompt: "${promptInput.value}"...`;
+            buildLogElement.textContent = state.buildLog;
+            loadingIndicator.classList.remove('hidden');
+
+            await delay(2000); // Simulate API call
+            // *** Here you would replace delay with an actual API call to your backend's Gemini endpoint ***
+            // Example:
+            // try {
+            //    const geminiResponse = await callApi('POST', '/api/generate-code', { prompt: promptInput.value });
+            //    const newFileName = geminiResponse.fileName; // Assuming backend returns fileName and code
+            //    state.geminiOutput[newFileName] = geminiResponse.code;
+            //    state.activeTab = newFileName;
+            // } catch (error) {
+            //    console.error("Gemini generation failed:", error);
+            //    state.buildLog += `\n> Generation failed: ${error.message}`;
+            //    // Handle error gracefully in UI
+            // }
+
+
+            const promptsPoints = 50;
+            state.promptsBonus += promptsPoints;
+            const newFileName = `output_${Date.now()}.js`;
+            state.geminiOutput[newFileName] = `// Code for: ${promptInput.value}\n// generated at ${new Date().toLocaleTimeString()}\nconsole.log('Gemini generated this code!');`;
+            state.activeTab = newFileName;
+            state.buildLog += `\n> Successfully generated and added ${newFileName}.\n> Prompts bonus awarded: +${promptsPoints} pts.`;
+
+            state.isLoading = false;
+            loadingIndicator.classList.add('hidden');
+            generateBtn.disabled = false;
+            promptInput.disabled = false;
+            
+            // Trigger animation for Prompts Bonus
+            animateBonus(promptsPoints, 'text-teal-400');
+
+            state.step = 'test';
+            renderUI();
+        };
+
+        /**
+         * Simulates running tests and awards an accuracy bonus.
+         */
+        const testCode = async () => {
+            if (state.isLoading) return;
+            state.isLoading = true;
+            testBtn.disabled = true;
+            
+            state.buildLog += `\n> Running automated tests...`;
+            buildLogElement.textContent = state.buildLog;
+            loadingIndicator.classList.remove('hidden');
+
+            await delay(1500); // Simulate API call
+            // *** Here you would replace delay with an actual API call to your backend's test endpoint ***
+            // Example:
+            // try {
+            //    const testResult = await callApi('POST', '/api/test-code', { code: state.geminiOutput[state.activeTab] });
+            //    if (testResult.testsPassed) {
+            //        const accuracyPoints = testResult.accuracyScore; // Backend determines score
+            //        state.accuracyBonus += accuracyPoints;
+            //        state.buildLog += `\n> Tests passed! Accuracy bonus awarded: +${accuracyPoints} pts.`;
+            //    } else {
+            //        state.buildLog += `\n> Tests failed. Please review your code.`;
+            //    }
+            // } catch (error) {
+            //    console.error("Test failed:", error);
+            //    state.buildLog += `\n> Test execution failed: ${error.message}`;
+            //    // Handle error gracefully
+            // }
+
+            const accuracyPoints = 50 + Math.floor(Math.random() * 50);
+            state.accuracyBonus += accuracyPoints;
+            
+            state.buildLog += `\n> Tests passed! Accuracy bonus awarded: +${accuracyPoints} pts.`;
+
+            state.isLoading = false;
+            loadingIndicator.classList.add('hidden');
+            testBtn.disabled = false;
+
+            // Trigger animation for Accuracy Bonus
+            animateBonus(accuracyPoints, 'text-green-400');
+
+            state.step = 'submit';
+            renderUI();
+        };
+
+        /**
+         * Locks in the score and resets the game for a new round.
+         */
+        const submitScore = async () => {
+            // Stop the countdowns
+            clearInterval(state.speedInterval);
+            clearInterval(state.timeInterval);
+            state.timeBonus = state.timeBonusCountdown; // Capture final time bonus value
+
+            const finalScore = state.timeBonus + state.promptsBonus + state.speedBonus + state.accuracyBonus;
+            state.buildLog += `\n> Score submitted. Total for this round: ${finalScore} pts.`;
+            
+            // Trigger animation for Time Bonus
+            animateBonus(state.timeBonus, 'text-sky-400');
+
+            // *** NEW: Save final state to backend before resetting ***
+            await saveUIState(); // Ensure the final state is persisted
+
+            // Reset for new round after a short delay to let the animation play
+            setTimeout(() => {
+                state.timeBonus = 0;
+                state.promptsBonus = 0;
+                state.accuracyBonus = 0;
+                state.speedBonus = 180;
+                state.timeBonusCountdown = 3000;
+                state.step = 'prompt';
+
+                // Restart intervals
+                state.timeInterval = setInterval(() => {
+                    state.timeBonusCountdown = Math.max(0, state.timeBonusCountdown - 1);
+                    renderBonusBars();
+                }, 1000);
+                state.speedInterval = setInterval(() => {
+                    state.speedBonus = Math.max(0, state.speedBonus - 1);
+                    renderBonusBars();
+                    renderScoreWidget();
+                }, 1000);
+
+                renderUI();
+            }, 1000);
+        };
+
+        // --- Event Listeners ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // Attempt to load initial state from backend
+            loadUIState();
+            renderUI(); // Initial render with default or potentially loaded state
+
+            // Total Time Bonus countdown
+            state.timeInterval = setInterval(() => {
+                state.timeBonusCountdown = Math.max(0, state.timeBonusCountdown - 1);
+                renderBonusBars();
+            }, 1000);
+
+            // Speed Bonus countdown
+            state.speedInterval = setInterval(() => {
+                state.speedBonus = Math.max(0, state.speedBonus - 1);
+                renderBonusBars();
+                renderScoreWidget();
+            }, 1000);
+
+            // Periodically save UI state to backend (e.g., every 5 seconds)
+            setInterval(saveUIState, 5000); 
+
+            // Periodically load UI state from backend (e.g., every 7 seconds, for multi-user sync)
+            setInterval(loadUIState, 7000); 
+        });
+
+        // Toggle sidebar
+        openSidebarBtn.addEventListener('click', () => {
+            state.isSidebarOpen = true;
+            renderUI();
+        });
+        closeSidebarBtn.addEventListener('click', () => {
+            state.isSidebarOpen = false;
+            renderUI();
+        });
+
+        // Toggle theme
+        themeToggleBtn.addEventListener('click', () => {
+            state.theme = state.theme === 'dark' ? 'light' : 'dark';
+            renderUI();
+        });
+
+        // Left panel tabs
+        problemTabBtn.addEventListener('click', () => {
+            state.activeLeftTab = 'problem';
+            renderUI();
+        });
+        structureTabBtn.addEventListener('click', () => {
+            state.activeLeftTab = 'structure';
+            renderUI();
+        });
+        
+        // Output tabs (using event delegation)
+        outputTabsContainer.addEventListener('click', (event) => {
+            const button = event.target.closest('button');
+            if (button) {
+                const fileName = button.dataset.fileName;
+                if (fileName) {
+                    state.activeTab = fileName;
+                    renderUI();
+                }
+            }
+        });
+
+        // Gemini generate button
+        generateBtn.addEventListener('click', generateCode);
+        testBtn.addEventListener('click', testCode);
+        submitBtn.addEventListener('click', submitScore);
+
+    </script>
+</body>
+</html>

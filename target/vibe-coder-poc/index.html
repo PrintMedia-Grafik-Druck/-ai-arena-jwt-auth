@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vibe Coder POC</title>
+    <style>
+        body { font-family: sans-serif; }
+        #geminiSection { margin-bottom: 20px; }
+        #geminiPrompt { width: 80%; height: 80px; margin-bottom: 10px; }
+        #geminiResponse { width: 80%; height: 150px; margin-bottom: 10px; }
+        #instructions { width: 80%; height: 100px; margin-bottom: 10px; }
+        #projectView { margin-top: 20px; border: 1px solid #ccc; padding: 10px; }
+        #projectFiles ul { list-style-type: none; padding-left: 10px; }
+        #projectFiles ul li { cursor: pointer; }
+        #projectFiles ul li.directory::before { content: "[+] "; color: blue; font-weight: bold; }
+        #projectFiles ul li.file { color: blue; text-decoration: underline; }
+        #projectFiles ul li.file:hover { color: darkblue; }
+    </style>
+</head>
+<body>
+    <h1>Vibe Coder POC</h1>
+
+	<div>
+	    <h2>Instructions</h2>
+	    <textarea id="instructions" placeholder="Instructions will load here" readonly></textarea>
+	</div>
+
+	<div id="geminiSection">
+        <h2>Gemini Interaction</h2>
+        <textarea id="geminiPrompt" placeholder="Enter your prompt for Gemini"></textarea>
+		<br>
+        <button id="sendPromptBtn">Send Prompt</button> <!- New button -->
+        <br>
+        <textarea id="geminiResponse" placeholder="Gemini's response will appear here" readonly></textarea>
+    </div>
+
+	<button id="submitCodeBtn">Submit Code for Testing</button>
+
+	<div id="buildOutputSection">
+	    <h3>Build Output:</h3>
+	    <textarea id="buildOutput" placeholder="Maven build output will appear here" readonly style="width: 80%; height: 150px; font-family: monospace; white-space: pre-wrap;"></textarea>
+	</div>
+	
+    <button id="viewProjectBtn">View Project</button>
+    <div id="projectView" style="display:none;">
+        <h2>Maven Project Structure</h2>
+        <div id="projectFiles"></div>
+        <h3>File Content:</h3>
+        <pre id="fileContent"></pre>
+    </div>
+
+    <div id="scoreDiv"></div>
+
+    <script src="js/main.js"></script>
+</body>
+</html>

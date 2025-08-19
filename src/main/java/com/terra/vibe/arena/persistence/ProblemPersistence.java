@@ -1,0 +1,23 @@
+package com.terra.vibe.arena.persistence;
+
+import java.io.IOException;
+import com.terra.vibe.arena.pojo.ProblemState;
+
+public class ProblemPersistence {
+
+	private String root = null;
+	private StateHandler handler = null;
+	
+	public ProblemPersistence(String root) {
+		this.root = root;
+		handler = new StateHandler(root);
+	}
+	
+	public void saveProblemState(String userId, ProblemState ps) throws IOException {
+		handler.writePojo(root + "/users/" + userId + "/problem.json", ps);
+	}
+	
+	public ProblemState loadProblemState(String userId) throws IOException {
+		return handler.readPojo(root + "/users/" + userId + "/problem.json", ProblemState.class);
+	}		
+}
