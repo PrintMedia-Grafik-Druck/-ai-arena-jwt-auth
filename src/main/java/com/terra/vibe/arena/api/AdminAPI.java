@@ -13,7 +13,7 @@ public class AdminAPI {
 
 	public final static int ADVANCE_NOTICE_MILLIS = 60000;
 	
-	private String root;
+	private String root = "C:/Users/adamm/arena";
 	
 	public void setRoot(String root) {
 		this.root = root;

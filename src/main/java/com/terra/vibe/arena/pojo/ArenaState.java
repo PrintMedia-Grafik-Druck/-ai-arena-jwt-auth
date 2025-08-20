@@ -8,6 +8,9 @@ public class ArenaState {
 	public int cAccuracyBonus;
 	public int cMaxPrompts;
 	
+	//timestamp local
+	public long timestamp;
+	
 	// state (read/write)
 	public long asOfMillisSinceStart;
 	public int score;

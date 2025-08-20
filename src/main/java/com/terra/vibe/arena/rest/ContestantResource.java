@@ -1,0 +1,215 @@
+package com.terra.vibe.arena.rest;
+
+import com.terra.vibe.arena.api.AdminAPI; // Required for ContestantAPI constructor
+import com.terra.vibe.arena.api.ContestantAPI;
+import com.terra.vibe.arena.pojo.ArenaState;
+import com.terra.vibe.arena.pojo.PermanentState;
+import com.terra.vibe.arena.pojo.ProblemMetadata;
+import com.terra.vibe.arena.pojo.ProblemState;
+import com.terra.vibe.arena.pojo.transport.AIReply;
+import com.terra.vibe.arena.pojo.transport.PromptResponse;
+import com.terra.vibe.arena.pojo.transport.SubmitResponse;
+import com.terra.vibe.arena.pojo.transport.TestResponse;
+import javax.ws.rs.Consumes; // Changed from jakarta.ws.rs
+import javax.ws.rs.GET;    // Changed from jakarta.ws.rs
+import javax.ws.rs.POST;   // Changed from jakarta.ws.rs
+import javax.ws.rs.Path;   // Changed from jakarta.ws.rs
+import javax.ws.rs.PathParam; // Changed from jakarta.ws.rs
+import javax.ws.rs.Produces;  // Changed from jakarta.ws.rs
+import javax.ws.rs.core.MediaType; // Changed from jakarta.ws.rs
+import javax.ws.rs.core.Response; // Changed from jakarta.ws.rs
+
+import java.io.IOException;
+
+/**
+ * REST Resource for Contestant API operations.
+ * Exposes endpoints for users to interact with contests, problems, and submissions.
+ */
+@Path("/contestant")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
+public class ContestantResource {
+
+    // In a real application, these would ideally be injected (e.g., using CDI or Spring)
+    // or managed as singletons for efficiency and proper lifecycle.
+    // For this example, we'll create them per request or use a simplified approach.
+    private final AdminAPI adminAPI;
+    // Assuming 'root' path is fixed for all ContestantAPI instances here or managed globally.
+    private static final String ROOT_PATH = "C:/Users/adamm/arena"; // Consistent with AdminAPI default
+    // Assuming a default/dummy ArenaState config for ContestantAPI initialization
+    private final ArenaState DEFAULT_ARENA_CONFIG = new ArenaState();
+
+    public ContestantResource() {
+        this.adminAPI = new AdminAPI(); // Instantiate AdminAPI
+        // DEFAULT_ARENA_CONFIG could be loaded from a config file in a real app
+        DEFAULT_ARENA_CONFIG.cAccuracyBonus = 100;
+        DEFAULT_ARENA_CONFIG.cMaxProblemSpeed = 300; // 5 minutes
+        DEFAULT_ARENA_CONFIG.cMaxPrompts = 5;
+        DEFAULT_ARENA_CONFIG.cMaxPromptSpeed = 60; // 1 minute
+    }
+
+    /**
+     * Helper to get a ContestantAPI instance, as it needs contestId from path.
+     * @param contestId The contest ID.
+     * @return A new ContestantAPI instance.
+     */
+    private ContestantAPI getContestantAPI(String contestId) {
+        // This instantiates ContestantAPI for each request, which might not be optimal
+        // depending on ContestantAPI's internal state/resource usage.
+        // For a simple demo, it's acceptable.
+        return new ContestantAPI(adminAPI, ROOT_PATH, contestId, DEFAULT_ARENA_CONFIG);
+    }
+
+    /**
+     * Retrieves the arena state for a specific user in a contest.
+     * GET /api/contestant/contests/{contestId}/users/{userId}/arenaState
+     * @param contestId The ID of the contest.
+     * @param userId The ID of the user.
+     * @return The ArenaState object.
+     */
+    @GET
+    @Path("/contests/{contestId}/users/{userId}/arenaState")
+    public Response getArenaState(
+            @PathParam("contestId") String contestId,
+            @PathParam("userId") String userId) {
+        try {
+            ArenaState arenaState = getContestantAPI(contestId).getArenaState(userId);
+            return Response.ok(arenaState).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error retrieving arena state: " + e.getMessage())
+                           .build();
+        }
+    }
+
+    /**
+     * Retrieves the problem metadata.
+     * GET /api/contestant/problem/metadata
+     * Note: ProblemMetadata is currently returned as null by the underlying API.
+     * @return The ProblemMetadata object.
+     */
+    @GET
+    @Path("/problem/metadata")
+    public Response getProblemMetadata() {
+        // Since getProblemMetadata() in ContestantAPI currently returns null
+        // this will return a 204 No Content or a null JSON body.
+        // If ProblemMetadata POJO needs to be returned, it should be populated in the API.
+        ProblemMetadata problemMetadata = getContestantAPI("dummyContestId").getProblemMetadata(); // ContestId doesn't matter here
+        return Response.ok(problemMetadata).build();
+    }
+
+    /**
+     * Retrieves the problem state for a specific user.
+     * GET /api/contestant/contests/{contestId}/users/{userId}/problemState
+     * @param contestId The ID of the contest.
+     * @param userId The ID of the user.
+     * @return The ProblemState object.
+     */
+    @GET
+    @Path("/contests/{contestId}/users/{userId}/problemState")
+    public Response getProblemState(
+            @PathParam("contestId") String contestId,
+            @PathParam("userId") String userId) {
+        try {
+            ProblemState problemState = getContestantAPI(contestId).getProblemState(userId);
+            return Response.ok(problemState).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error retrieving problem state: " + e.getMessage())
+                           .build();
+        }
+    }
+
+    /**
+     * Retrieves the permanent state for a specific user.
+     * GET /api/contestant/contests/{contestId}/users/{userId}/permanentState
+     * @param contestId The ID of the contest.
+     * @param userId The ID of the user.
+     * @return The PermanentState object.
+     */
+    @GET
+    @Path("/contests/{contestId}/users/{userId}/permanentState")
+    public Response getPermanentState(
+            @PathParam("contestId") String contestId,
+            @PathParam("userId") String userId) {
+        try {
+            PermanentState permanentState = getContestantAPI(contestId).getPermanentState(userId);
+            return Response.ok(permanentState).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error retrieving permanent state: " + e.getMessage())
+                           .build();
+        }
+    }
+
+    /**
+     * Submits a prompt for a user.
+     * POST /api/contestant/contests/{contestId}/users/{userId}/prompt
+     * @param contestId The ID of the contest.
+     * @param userId The ID of the user.
+     * @param prompt The prompt text to submit.
+     * @return The PromptResponse object.
+     */
+    @POST
+    @Path("/contests/{contestId}/users/{userId}/prompt")
+    public Response prompt(
+            @PathParam("contestId") String contestId,
+            @PathParam("userId") String userId,
+            String prompt) { // prompt is a simple String in the request body
+        try {
+            PromptResponse response = getContestantAPI(contestId).prompt(userId, prompt);
+            return Response.ok(response).build();
+        } catch (Exception e) {
+			e.printStackTrace();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error during prompt submission: " + e.getMessage())
+                           .build();
+		}
+    }
+
+    /**
+     * Submits an AI reply for testing.
+     * POST /api/contestant/contests/{contestId}/users/{userId}/test
+     * @param contestId The ID of the contest.
+     * @param userId The ID of the user.
+     * @param aiReply The AIReply object from the request body.
+     * @return The TestResponse object.
+     */
+    @POST
+    @Path("/contests/{contestId}/users/{userId}/test")
+    public Response test(
+            @PathParam("contestId") String contestId,
+            @PathParam("userId") String userId,
+            AIReply aiReply) { // AIReply expected as JSON in request body
+        try {
+            TestResponse response = getContestantAPI(contestId).test(userId, aiReply);
+            return Response.ok(response).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error during test submission: " + e.getMessage())
+                           .build();
+        }
+    }
+
+    /**
+     * Submits a final solution for a user.
+     * POST /api/contestant/contests/{contestId}/users/{userId}/submit
+     * @param contestId The ID of the contest.
+     * @param userId The ID of the user.
+     * @return The SubmitResponse object.
+     */
+    @POST
+    @Path("/contests/{contestId}/users/{userId}/submit")
+    public Response submit(
+            @PathParam("contestId") String contestId,
+            @PathParam("userId") String userId) {
+        try {
+            SubmitResponse response = getContestantAPI(contestId).submit(userId);
+            return Response.ok(response).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error during submission: " + e.getMessage())
+                           .build();
+        }
+    }
+}

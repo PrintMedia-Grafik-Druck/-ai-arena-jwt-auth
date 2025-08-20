@@ -14,7 +14,7 @@
 
         body {
             font-family: 'Inter', sans-serif;
-            overflow: hidden;
+            overflow: hidden; /* Prevent body scroll, layout handles internal scroll */
         }
         pre {
             white-space: pre-wrap;
@@ -34,13 +34,24 @@
             position: fixed; /* Use fixed to ensure it's always visible */
             left: 50%;
             transform: translateX(-50%);
-            font-size: 1.5rem;
             font-weight: bold;
             text-shadow: 0 0 5px currentColor, 0 0 15px currentColor;
             animation: bounceUpAndFade 1.5s forwards;
             pointer-events: none;
             z-index: 1000;
+            white-space: nowrap; /* Prevent text wrapping */
         }
+        .bonus-animation.points {
+            font-size: 1.8rem; /* Larger for points */
+            color: #4CAF50; /* Green for points */
+        }
+        .bonus-animation.name {
+            font-size: 1.1rem; /* Smaller for name */
+            color: #2196F3; /* Blue for name */
+            top: unset !important; /* Override fixed 'top' from generic bonus-animation if needed */
+            margin-top: 25px; /* Position below points */
+        }
+
 
         @keyframes bounceUpAndFade {
             0% {
@@ -56,139 +67,252 @@
                 opacity: 0;
             }
         }
+
+        /* Score animation on right panel */
+        .score-highlight.active {
+            color: #4CAF50 !important; /* Force green color */
+            transform: scale(1.1);
+            transition: color 0.3s ease-in-out, transform 0.3s ease-in-out;
+        }
+
+        /* Modal styling */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1001; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border-radius: 0.75rem;
+            width: 80%;
+            max-width: 500px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1), 0 10px 15px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #aaa;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Generic card style */
+        .card {
+            background-color: #fff;
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* shadow-md */
+            padding: 1.5rem; /* p-6 */
+            margin-bottom: 1.5rem; /* mb-6 */
+        }
+        /* Input field style */
+        .input-field {
+            @apply border border-gray-300 rounded-lg p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500;
+        }
+        /* Button style */
+        .btn {
+            @apply bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out shadow-md;
+        }
+        .btn-green {
+            @apply bg-green-600 hover:bg-green-700;
+        }
+        .btn-red {
+            @apply bg-red-600 hover:bg-red-700;
+        }
+
     </style>
 </head>
 <body class="flex flex-col h-screen overflow-hidden font-sans antialiased transition-colors duration-300 bg-gray-900 text-gray-100">
 
-    <!-- Bonus Bar at the top -->
+    <!-- Modal for alerts -->
+    <div id="alertModal" class="modal">
+        <div class="modal-content bg-gray-800 text-gray-100">
+            <span class="close-button text-gray-400 hover:text-white" onclick="closeModal()">&times;</span>
+            <p id="alertMessage" class="text-lg font-medium text-center"></p>
+            <div class="flex justify-center mt-4">
+                <button class="btn" onclick="closeModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <nav id="main-nav" class="flex-shrink-0 flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800">
+        <h1 class="text-xl font-bold">Vibe Arena</h1>
+        <div class="flex space-x-4">
+            <button id="nav-dashboard-btn" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Dashboard</button>
+            <!-- Admin button removed for security: <button id="nav-admin-btn" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Admin</button> -->
+            <button id="nav-register-btn" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Register Contestant</button>
+        </div>
+    </nav>
+
+    <!-- Bonus Bar at the top (remains across pages, but content changes) -->
     <div id="bonus-bars" class="flex-shrink-0 flex items-center justify-around p-4 border-b border-gray-700 bg-gray-800 relative">
         <!-- Bonus bars will be rendered here by JavaScript -->
     </div>
 
+    <!-- Main Content Area - Pages -->
     <div class="flex flex-1 overflow-hidden">
 
-        <!-- Left Column: Problem Description / Project Structure Tabs -->
-        <div id="sidebar-container" class="flex-shrink-0 flex flex-col sidebar bg-gray-800 border-r border-gray-700">
-            <div class="flex items-center justify-between p-4 border-b border-gray-700">
-                <div class="flex-1 flex gap-2">
-                    <button id="problem-tab" class="py-2 px-4 rounded-md transition-colors bg-purple-600 text-white">Problem</button>
-                    <button id="structure-tab" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Structure</button>
-                </div>
-                <button id="close-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors ml-2">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <div id="sidebar-content" class="flex-1 overflow-y-auto">
-                <!-- Content will be rendered here by JavaScript -->
-            </div>
-        </div>
-
-        <!-- Middle Column: Gemini Prompt and Output Tabs -->
-        <div class="flex-1 flex flex-col border-r border-gray-700">
-            <div class="flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800">
-                <div class="flex items-center gap-2">
-                    <button id="open-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors hidden">
-                        <i data-lucide="panel-left" class="w-5 h-5"></i>
-                    </button>
-                    <h1 class="text-lg font-bold">Vibe Workspace</h1>
-                </div>
-                <button id="theme-toggle-btn" class="p-2 rounded-full hover:bg-gray-700">
-                    <i data-lucide="moon" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <!-- Gemini Prompt Widget -->
-            <div class="flex-1 flex flex-col min-h-0">
-                <div class="flex flex-col gap-2 p-4 border-t border-gray-700 bg-gray-800">
-                    <div class="flex items-center gap-2 text-white">
-                        <i data-lucide="sparkles" class="w-5 h-5 text-purple-400"></i>
-                        <span class="font-semibold">Gemini Prompt</span>
+        <!-- Dashboard Page Content -->
+        <div id="dashboard-page" class="flex-1 flex overflow-hidden">
+            <!-- Left Column: Problem Description / Project Structure Tabs -->
+            <div id="sidebar-container" class="flex-shrink-0 flex flex-col sidebar bg-gray-800 border-r border-gray-700">
+                <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                    <div class="flex-1 flex gap-2">
+                        <button id="problem-tab" class="py-2 px-4 rounded-md transition-colors bg-purple-600 text-white">Problem</button>
+                        <button id="structure-tab" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Structure</button>
                     </div>
-                    <div class="flex flex-col gap-2">
-                        <textarea id="prompt-input" class="flex-grow min-h-[100px] p-2 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm" placeholder="Enter a prompt to generate code...">Generate code for a simple React counter component.</textarea>
-                        
-                        <!-- Buttons for the multi-step process -->
-                        <div class="flex items-center gap-2">
-                            <!-- Generate Button -->
-                            <button id="generate-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-purple-600 text-white font-medium hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
-                                <span id="generate-icon"><i data-lucide="send" class="w-5 h-5 mr-2"></i></i></span>
-                                <span id="generate-text">Generate Output</span>
-                            </button>
-                            <!-- Test Button -->
-                            <button id="test-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
-                                <i data-lucide="play" class="w-5 h-5 mr-2"></i>
-                                <span>Test Code</span>
-                            </button>
-                            <!-- Submit Button -->
-                            <button id="submit-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-green-600 text-white font-medium hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
-                                <i data-lucide="check" class="w-5 h-5 mr-2"></i>
-                                <span>Submit Score</span>
-                            </button>
+                    <button id="close-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors ml-2">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+                <div id="sidebar-content" class="flex-1 overflow-y-auto">
+                    <!-- Content will be rendered here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Middle Column: Gemini Prompt and Output Tabs -->
+            <div class="flex-1 flex flex-col border-r border-gray-700">
+                <div class="flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800">
+                    <div class="flex items-center gap-2">
+                        <button id="open-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors hidden">
+                            <i data-lucide="panel-left" class="w-5 h-5"></i>
+                        </button>
+                        <h1 class="text-lg font-bold">Vibe Workspace</h1>
+                    </div>
+                    <button id="theme-toggle-btn" class="p-2 rounded-full hover:bg-gray-700">
+                        <i data-lucide="moon" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Gemini Prompt Widget -->
+                <div class="flex-1 flex flex-col min-h-0">
+                    <div class="flex flex-col gap-2 p-4 border-t border-gray-700 bg-gray-800">
+                        <div class="flex items-center gap-2 text-white">
+                            <i data-lucide="sparkles" class="w-5 h-5 text-purple-400"></i>
+                            <span class="font-semibold">Gemini Prompt</span>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <textarea id="prompt-input" class="flex-grow min-h-[100px] p-2 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm" placeholder="Enter a prompt to generate code...">Generate code for a simple React counter component.</textarea>
+                            
+                            <!-- Buttons for the multi-step process -->
+                            <div class="flex items-center gap-2">
+                                <!-- Generate Button -->
+                                <button id="generate-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-purple-600 text-white font-medium hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                                    <span id="generate-icon"><i data-lucide="send" class="w-5 h-5 mr-2"></i></i></span>
+                                    <span id="generate-text">Generate Output</span>
+                                </button>
+                                <!-- Test Button -->
+                                <button id="test-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                                    <i data-lucide="play" class="w-5 h-5 mr-2"></i>
+                                    <span>Test Code</span>
+                                </button>
+                                <!-- Submit Button -->
+                                <button id="submit-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-green-600 text-white font-medium hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
+                                    <i data-lucide="check" class="w-5 h-5 mr-2"></i>
+                                    <span>Submit Score</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Output Tabs Widget -->
+                    <div class="flex flex-col flex-1 min-h-0">
+                        <div id="output-tabs-container" class="flex border-b border-gray-700 bg-gray-800 text-sm overflow-x-auto">
+                            <!-- Tabs will be rendered here by JavaScript -->
+                        </div>
+                        <div id="editor-content" class="flex-1 overflow-y-auto p-4 bg-gray-900">
+                            <!-- Editor content will be rendered here by JavaScript -->
                         </div>
                     </div>
                 </div>
+            </div>
 
-                <!-- Output Tabs Widget -->
-                <div class="flex flex-col flex-1 min-h-0">
-                    <div id="output-tabs-container" class="flex border-b border-gray-700 bg-gray-800 text-sm overflow-x-auto">
-                        <!-- Tabs will be rendered here by JavaScript -->
+            <!-- Right Column: Score and Build Output -->
+            <div class="flex-shrink-0 flex flex-col w-96 bg-gray-800 border-l border-gray-700">
+                <div class="flex items-center justify-between p-4 border-b border-gray-700">
+                    <span class="text-lg font-bold">Build & Score</span>
+                    <i data-lucide="play" class="w-5 h-5 text-green-400"></i>
+                </div>
+                <div class="p-4 flex-1 overflow-y-auto">
+                    <!-- Score Info Widget -->
+                    <div id="score-widget" class="bg-gray-900 rounded-lg p-4 mb-4 shadow-lg">
+                        <!-- Score info will be rendered here by JavaScript -->
                     </div>
-                    <div id="editor-content" class="flex-1 overflow-y-auto p-4 bg-gray-900">
-                        <!-- Editor content will be rendered here by JavaScript -->
+
+                    <!-- Build Text Test Window -->
+                    <div class="bg-gray-900 rounded-lg p-4 shadow-lg flex flex-col min-h-[400px]">
+                        <div class="flex items-center gap-2 mb-2">
+                            <i data-lucide="terminal" class="w-5 h-5 text-cyan-400"></i>
+                            <h2 class="font-bold text-lg">Build Log</h2>
+                        </div>
+                        <pre id="build-log" class="flex-1 whitespace-pre-wrap text-xs leading-relaxed text-gray-300 overflow-y-auto font-mono">
+                            > Starting build process...
+                        </pre>
+                        <div id="loading-indicator" class="hidden flex items-center gap-2 text-yellow-400 mt-2">
+                            <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span>Running build...</span>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Right Column: Score and Build Output -->
-        <div class="flex-shrink-0 flex flex-col w-96 bg-gray-800 border-l border-gray-700">
-            <div class="flex items-center justify-between p-4 border-b border-gray-700">
-                <span class="text-lg font-bold">Build & Score</span>
-                <i data-lucide="play" class="w-5 h-5 text-green-400"></i>
-            </div>
-            <div class="p-4 flex-1 overflow-y-auto">
-                <!-- Score Info Widget -->
-                <div id="score-widget" class="bg-gray-900 rounded-lg p-4 mb-4 shadow-lg">
-                    <!-- Score info will be rendered here by JavaScript -->
-                </div>
+        <!-- Register Contestant Page Content -->
+        <div id="register-page" class="flex-1 p-8 overflow-y-auto hidden">
+            <div class="max-w-2xl mx-auto">
+                <h1 class="text-3xl font-bold text-center mb-8 text-green-400">Register Contestant</h1>
 
-                <!-- Build Text Test Window -->
-                <div class="bg-gray-900 rounded-lg p-4 shadow-lg flex flex-col min-h-[400px]">
-                    <div class="flex items-center gap-2 mb-2">
-                        <i data-lucide="terminal" class="w-5 h-5 text-cyan-400"></i>
-                        <h2 class="font-bold text-lg">Build Log</h2>
+                <div class="card bg-gray-800 border border-gray-700">
+                    <p class="text-gray-300 mb-4 text-center">Enter a User ID to register for the current contest. No accounts needed!</p>
+                    <div>
+                        <label for="registerUserId" class="block text-sm font-medium text-gray-300 mb-1">Contest ID:</label>
+                        <input type="text" id="registerContestId" value="myContest" class="input-field bg-gray-700 text-white mb-4">
                     </div>
-                    <pre id="build-log" class="flex-1 whitespace-pre-wrap text-xs leading-relaxed text-gray-300 overflow-y-auto font-mono">
-                        > Starting build process...
-                    </pre>
-                    <div id="loading-indicator" class="hidden flex items-center gap-2 text-yellow-400 mt-2">
-                        <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        <span>Running build...</span>
+                    <div>
+                        <label for="registerUserId" class="block text-sm font-medium text-gray-300 mb-1">User ID:</label>
+                        <input type="text" id="registerUserId" value="user1" class="input-field bg-gray-700 text-white">
+                    </div>
+                    <div class="mt-6 flex justify-center">
+                        <button id="registerUserBtn" class="btn btn-green">Register User</button>
                     </div>
                 </div>
             </div>
         </div>
+
     </div>
 
     <script>
         // API Base URL - *** IMPORTANT: Replace with your actual backend API URL ***
-        // For local development, this might be something like 'http://localhost:8080' or similar
+        // For local development, this might be something like 'http://localhost:8080/your-app-context/api/'
         const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
-
-        // Firebase imports for Canvas environment (if applicable, remove if not used)
-        // const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        // const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
-        // const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
-        // let auth; // Defined for Firebase auth, but not directly used in this snippet's logic
-        // let userId; // This will now be derived or generated
 
         // --- State Management ---
         let state = {
             isSidebarOpen: true,
             theme: 'dark',
+            currentPage: 'dashboard', // 'dashboard', 'admin', 'register'
             geminiOutput: {
                 'file1.js': `// A sample file generated by Gemini
 function greet(name) {
@@ -204,15 +328,15 @@ This is a simple project to demonstrate a multi-file output.
             isLoading: false,
             buildLog: '> Starting build process...',
             activeLeftTab: 'problem',
-            timeBonus: 0,
-            promptsBonus: 0,
-            accuracyBonus: 0,
-            speedBonus: 180, // This is a countdown bonus
-            timeBonusCountdown: 3000, // This is a countdown for a fixed bonus
-            speedInterval: null,
-            timeInterval: null,
+            // These bonus values now represent the state received from ArenaState.
+            // The score in ArenaState will be the primary source of truth.
+            arenaState: null, // Will store the full ArenaState POJO
+            problemState: null, // Will store the full ProblemState POJO
+            permanentState: null, // Will store the full PermanentState POJO
+            timeBonusCountdown: 0, // This should be derived from ArenaState.cMaxProblemSpeed or similar
             step: 'prompt', // 'prompt', 'test', 'submit'
-            userId: 'user123' // *** NEW: A static user ID for demonstration ***
+            contestId: 'myContest', // Default contest ID
+            userId: 'user1' // Default user ID for demonstration
         };
 
         // --- DOM Elements ---
@@ -237,85 +361,264 @@ This is a simple project to demonstrate a multi-file output.
         const buildLogElement = document.getElementById('build-log');
         const loadingIndicator = document.getElementById('loading-indicator');
 
+        // Main navigation buttons
+        const navDashboardBtn = document.getElementById('nav-dashboard-btn');
+        const navAdminBtn = document.getElementById('nav-admin-btn'); // This button is removed from HTML but kept for reference
+        const navRegisterBtn = document.getElementById('nav-register-btn');
+
+        // Page containers
+        const dashboardPage = document.getElementById('dashboard-page');
+        const adminPage = document.getElementById('admin-page'); // This div is now external in admin.html
+        const registerPage = document.getElementById('register-page'); // This div is still in arena.html
+
+        // Admin section DOM elements (removed from arena.html)
+        // const adminContestIdInput = document.getElementById('adminContestId');
+        // const contestStartTimeInput = document.getElementById('contestStartTime');
+        // const contestLengthInput = document.getElementById('contestLength');
+        // const problemMetadataInput = document.getElementById('problemMetadata');
+        // const newContestBtn = document.getElementById('newContestBtn');
+        // const getContestStateBtn = document.getElementById('getContestStateBtn');
+        // const getPermanentStatesBtn = document.getElementById('getPermanentStatesBtn');
+        // const contestStateOutput = document.getElementById('contestStateOutput');
+        // const permanentStatesOutput = document.getElementById('permanentStatesOutput');
+
+        // Register section DOM elements (now on register-page within arena.html)
+        const registerContestIdInput = document.getElementById('registerContestId');
+        const registerUserIdInput = document.getElementById('registerUserId');
+        const registerUserBtn = document.getElementById('registerUserBtn');
+
+        // Contestant section DOM elements (now on dashboard-page within arena.html)
+        const contestantContestIdInput = document.getElementById('contestantContestId');
+        const contestantUserIdInput = document.getElementById('contestantUserId');
+        const getArenaStateBtn = document.getElementById('getArenaStateBtn');
+        const getProblemStateBtn = document.getElementById('getProblemStateBtn');
+        const getPermanentStateBtn = document.getElementById('getPermanentStateBtn');
+        const getProblemMetadataBtn = document.getElementById('getProblemMetadataBtn');
+        const arenaStateOutput = document.getElementById('arenaStateOutput');
+        const problemStateOutput = document.getElementById('problemStateOutput');
+        const permanentStateOutput = document.getElementById('permanentStateOutput');
+        const problemMetadataOutput = document.getElementById('problemMetadataOutput');
+        const promptTextarea = document.getElementById('promptText');
+        const aiReplyTextarea = document.getElementById('aiReplyText');
+        const promptResponseOutput = document.getElementById('promptResponseOutput');
+        const testResponseOutput = document.getElementById('testResponseOutput');
+        const submitResponseOutput = document.getElementById('submitResponseOutput');
+
+
         // --- Utility Functions ---
         const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
         /**
+         * Utility function to display custom alerts (replaces window.alert)
+         */
+        function showAlert(message) {
+            document.getElementById('alertMessage').innerText = message;
+            document.getElementById('alertModal').style.display = 'flex'; // Use flex for centering
+        }
+
+        function closeModal() {
+            document.getElementById('alertModal').style.display = 'none';
+        }
+
+        /**
+         * Updates JSON display in <pre> tags.
+         * @param {string} elementId The ID of the <pre> element.
+         * @param {Object} data The JSON object to display.
+         */
+        function updateJsonDisplay(elementId, data) {
+            const element = document.getElementById(elementId);
+            if (data) {
+                element.textContent = JSON.stringify(data, null, 2);
+            } else {
+                element.textContent = 'No data available or not applicable.';
+            }
+        }
+
+        /**
          * Creates an animated bonus popup.
          * @param {number} points The number of points to display.
-         * @param {string} color The Tailwind CSS color class (e.g., 'text-green-400').
+         * @param {string} name The bonus name to display.
+         * @param {string} pointsColor The Tailwind CSS color class for points (e.g., 'text-green-400').
+         * @param {string} nameColor The Tailwind CSS color class for name (e.g., 'text-blue-400').
          */
-        const animateBonus = (points, color) => {
-            const popup = document.createElement('div');
-            popup.textContent = `+${points}`;
-            popup.classList.add('bonus-animation', color);
+        const animateBonusPopup = (points, name, pointsColor, nameColor) => {
+            const containerRect = bonusBarsContainer.getBoundingClientRect();
+            const startX = containerRect.left + containerRect.width / 2;
+            const startY = containerRect.bottom - 10; // Slightly above the bonus bar
+
+            // Points element
+            const pointsPopup = document.createElement('div');
+            pointsPopup.textContent = `+${points}`;
+            pointsPopup.classList.add('bonus-animation', 'points', pointsColor);
+            pointsPopup.style.left = `${startX}px`;
+            pointsPopup.style.top = `${startY}px`;
+            document.body.appendChild(pointsPopup);
+
+            // Name element
+            const namePopup = document.createElement('div');
+            namePopup.textContent = name;
+            namePopup.classList.add('bonus-animation', 'name', nameColor);
+            namePopup.style.left = `${startX}px`;
+            namePopup.style.top = `${startY + 25}px`; // Start slightly below points
+            document.body.appendChild(namePopup);
             
-            // Set the initial position to be above the bonus bars
-            popup.style.top = `${bonusBarsContainer.getBoundingClientRect().bottom - 10}px`;
-            
-            document.body.appendChild(popup);
-            
-            // Clean up the element after the animation
+            // Clean up elements after animation
             setTimeout(() => {
-                popup.remove();
-            }, 1500);
+                pointsPopup.remove();
+                namePopup.remove();
+            }, 1500); // Matches bounceUpAndFade animation duration
         };
+
+        /**
+         * Animates bonuses from an API response and updates the main score display.
+         * @param {Array<Object>} bonuses An array of bonus objects (e.g., from PromptResponse.bonuses).
+         * @param {number} newScore The new total score from the arenaState.
+         */
+        function animateBonuses(bonuses, newScore) {
+            const scoreDisplay = document.getElementById('overall-score'); // Corrected ID from scoreWidget.querySelector
+            if (scoreDisplay) {
+                // Apply score highlight
+                scoreDisplay.classList.add('active');
+                setTimeout(() => {
+                    scoreDisplay.textContent = `${newScore} pts`;
+                    scoreDisplay.classList.remove('active');
+                }, 300); // Short delay to let color transition start
+            }
+
+            bonuses.forEach((bonus, index) => {
+                setTimeout(() => {
+                    animateBonusPopup(bonus.bonusPoints, bonus.bonusName, 'text-green-400', 'text-blue-400');
+                }, index * 200); // Stagger animations
+            });
+        }
+
 
         /**
          * Generic function to make API calls.
          * @param {string} method HTTP method (GET, POST).
          * @param {string} path API endpoint path.
-         * @param {Object} [body=null] Request body for POST.
+         * @param {any} [body=null] Request body for POST. Will be stringified if object, or sent as plain text.
          * @returns {Promise<Object>} JSON response from the API.
          */
         async function callApi(method, path, body = null) {
             const headers = {
-                'Content-Type': 'application/json'
+                'Accept': 'application/json'
             };
-            // If you had an auth token (e.g., from Firebase Auth), you'd add it here:
-            // if (auth && auth.currentUser) {
-            //     const token = await auth.currentUser.getIdToken();
-            //     headers['Authorization'] = `Bearer ${token}`;
-            // }
 
             const config = {
                 method: method,
                 headers: headers
             };
 
-            if (body) {
-                config.body = JSON.stringify(body);
+            if (body !== null) {
+                // Determine content type based on body type
+                if (typeof body === 'string') {
+                    // Assuming plain text for prompt, adjust if API expects JSON string
+                    config.headers['Content-Type'] = 'text/plain';
+                    config.body = body;
+                } else {
+                    // Assume JSON for objects like AIReply
+                    config.headers['Content-Type'] = 'application/json';
+                    config.body = JSON.stringify(body);
+                }
             }
 
             try {
                 const response = await fetch(`${API_BASE_URL}${path}`, config);
+
                 if (!response.ok) {
                     const errorText = await response.text();
-                    throw new Error(`API call to ${path} failed with status ${response.status}: ${errorText}`);
+                    showAlert(`Error ${response.status}: ${errorText || response.statusText}`);
+                    throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
                 }
-                return await response.json();
+
+                // Try to parse JSON, if not, return null or raw text
+                const contentType = response.headers.get("content-type");
+                if (contentType && contentType.includes("application/json")) {
+                    return await response.json();
+                } else if (contentType && contentType.includes("text/plain")) {
+                    // Admin API newContest/registerUser return plain string success messages
+                    return await response.text();
+                } else {
+                    return null; // No content or unexpected type
+                }
             } catch (error) {
                 console.error(`API call ${method} ${path} failed:`, error);
-                throw error;
+                showAlert(`API call failed: ${error.message}`);
+                throw error; // Re-throw to propagate the error
             }
         }
 
         // --- UI Rendering Functions ---
 
         /**
+         * Shows the specified page and hides others.
+         * @param {string} pageName The name of the page to show ('dashboard', 'register').
+         */
+        const showPage = (pageName) => {
+            state.currentPage = pageName;
+            // Hide all pages
+            dashboardPage.classList.add('hidden');
+            registerPage.classList.add('hidden');
+
+            // Show the requested page
+            if (pageName === 'dashboard') {
+                dashboardPage.classList.remove('hidden');
+                loadAllContestantStates(); // Load contestant data when dashboard is shown
+            } else if (pageName === 'register') {
+                registerPage.classList.remove('hidden');
+            }
+            renderUI(); // Re-render the overall UI to reflect changes
+        };
+
+
+        /**
          * Renders the bonus bars at the top of the UI.
          */
         const renderBonusBars = () => {
+            // These values are now derived from the state.arenaState if available
+            const cMaxPrompts = state.arenaState ? state.arenaState.cMaxPrompts : 0;
+            const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
+            const cMaxProblemSpeed = state.arenaState ? state.arenaState.cMaxProblemSpeed : 0;
+            const asOfMillisSincePrompt = state.arenaState ? state.arenaState.asOfMillisSincePrompt : 0;
+            // const cAccuracyBonus = state.arenaState ? state.arenaState.cAccuracyBonus : 0; // Config, not dynamic
+            const currentAccuracy = state.arenaState ? state.arenaState.currentAccuracy : 0; // Current Accuracy
+
             const bonusData = [
-                { title: 'Time', icon: 'clock', value: state.timeBonusCountdown, max: 3000, unit: ' pts', color: 'sky-400', id: 'time-bonus-bar' },
-                { title: 'Prompts', icon: 'message-square', value: state.promptsBonus, max: 1000, unit: ' pts', color: 'teal-400', id: 'prompts-bonus-bar' },
-                { title: 'Speed', icon: 'fast-forward', value: state.speedBonus, max: 180, unit: ' s', color: 'yellow-400', id: 'speed-bonus-bar' },
-                { title: 'Accuracy', icon: 'clipboard-check', value: state.accuracyBonus, max: 1000, unit: ' pts', color: 'green-400', id: 'accuracy-bonus-bar' },
+                // Time Elapsed (from ArenaState.asOfMillisSinceStart)
+                { title: 'Time Elapsed', icon: 'clock', value: state.arenaState ? state.arenaState.asOfMillisSinceStart : 0, displayValue: state.arenaState ? (state.arenaState.asOfMillisSinceStart / 1000).toFixed(0) : 0, max: cMaxProblemSpeed * 1000, unit: 's', color: 'sky-400', id: 'time-elapsed-bar' },
+                // Prompts Used (from ArenaState.promptsUsed, inverted for 'left')
+                { title: 'Prompts Left', icon: 'message-square', value: cMaxPrompts - promptsUsed, displayValue: cMaxPrompts - promptsUsed, max: cMaxPrompts, unit: '', color: 'teal-400', id: 'prompts-left-bar' },
+                // Current Prompt Speed Bonus (calculated from asOfMillisSincePrompt relative to cMaxPromptSpeed)
+                // This bonus is for the speed of *each prompt*, not overall problem speed
+                { title: 'Prompt Speed', icon: 'fast-forward', value: state.arenaState ? state.arenaState.asOfMillisSincePrompt : 0, displayValue: state.arenaState ? (state.arenaState.asOfMillisSincePrompt / 1000).toFixed(1) : 0, max: state.arenaState ? state.arenaState.cMaxPromptSpeed * 1000 : 0, unit: 's', color: 'yellow-400', id: 'prompt-speed-bar' },
+                // Current Accuracy (from ArenaState.currentAccuracy)
+                { title: 'Accuracy', icon: 'clipboard-check', value: currentAccuracy, displayValue: currentAccuracy, max: 100, unit: '%', color: 'green-400', id: 'accuracy-bar' }, // Assuming Accuracy is 0-100%
             ];
 
             bonusBarsContainer.innerHTML = bonusData.map(bonus => {
-                const percentage = bonus.max > 0 ? (Math.max(0, bonus.value) / bonus.max) * 100 : 0;
-                const progressColor = bonus.value > bonus.max * 0.6 ? 'bg-green-500' : bonus.value > bonus.max * 0.3 ? 'bg-yellow-500' : 'bg-red-500';
+                let percentage;
+                let progressColor;
+
+                if (bonus.title === 'Prompts Left') { // Percentage based on remaining prompts
+                    percentage = (Math.max(0, bonus.value) / bonus.max) * 100;
+                    progressColor = percentage > 60 ? 'bg-green-500' : percentage > 30 ? 'bg-yellow-500' : 'bg-red-500';
+                } else if (bonus.title === 'Accuracy') { // Percentage based on accuracy score
+                    percentage = (bonus.value / bonus.max) * 100;
+                    progressColor = percentage > 80 ? 'bg-green-500' : percentage > 50 ? 'bg-yellow-500' : 'bg-red-500';
+                } else if (bonus.title === 'Time Elapsed') { // Percentage based on time used (inverse of remaining problem speed)
+                    percentage = (bonus.value / bonus.max) * 100;
+                    progressColor = percentage < 40 ? 'bg-green-500' : percentage < 70 ? 'bg-yellow-500' : 'bg-red-500';
+                } else if (bonus.title === 'Prompt Speed') { // Percentage based on time taken for current prompt (inverse of max prompt speed)
+                    percentage = (bonus.value / bonus.max) * 100;
+                    progressColor = percentage < 40 ? 'bg-green-500' : percentage < 70 ? 'bg-yellow-500' : 'bg-red-500';
+                } else {
+                    percentage = 0; // Default
+                    progressColor = 'bg-gray-500';
+                }
+
+                // Clamp percentage between 0 and 100
+                percentage = Math.max(0, Math.min(100, percentage));
 
                 return `
                     <div class="flex-1 flex flex-col items-center gap-1">
@@ -327,7 +630,7 @@ This is a simple project to demonstrate a multi-file output.
                             <div id="${bonus.id}" class="h-2.5 rounded-full transition-all duration-300 ${progressColor}" style="width: ${percentage}%;"></div>
                         </div>
                         <div class="text-sm font-mono text-gray-400">
-                            ${Math.max(0, bonus.value)}${bonus.unit}
+                            ${bonus.displayValue}${bonus.unit}
                         </div>
                     </div>
                 `;
@@ -339,7 +642,11 @@ This is a simple project to demonstrate a multi-file output.
          * Renders the score widget on the right panel.
          */
         const renderScoreWidget = () => {
-            const totalScore = state.promptsBonus + state.accuracyBonus + state.timeBonus;
+            const currentScore = state.arenaState ? state.arenaState.score : 0;
+            const maxAccuracyAttained = state.arenaState ? state.arenaState.maxAccuracyAttained : 0;
+            const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
+            const asOfMillisSinceStart = state.arenaState ? state.arenaState.asOfMillisSinceStart : 0;
+
             scoreWidget.innerHTML = `
                 <div class="flex items-center gap-2 mb-2">
                     <i data-lucide="trophy" class="w-6 h-6 text-yellow-400"></i>
@@ -347,24 +654,20 @@ This is a simple project to demonstrate a multi-file output.
                 </div>
                 <div class="flex flex-col gap-2 text-sm">
                     <div class="flex items-center justify-between">
-                        <span>Time Bonus</span>
-                        <span class="text-green-400 font-bold">${state.timeBonus} pts</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span>Prompts Bonus</span>
-                        <span class="text-green-400 font-bold">${state.promptsBonus} pts</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span>Accuracy Bonus</span>
-                        <span class="text-green-400 font-bold">${state.accuracyBonus} pts</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span>Speed Bonus</span>
-                        <span class="text-green-400 font-bold">${state.speedBonus} pts</span>
-                    </div>
-                    <div class="flex items-center justify-between font-bold text-lg border-t border-gray-700 pt-2 mt-2">
                         <span>Total Score</span>
-                        <span class="text-purple-400">${totalScore} pts</span>
+                        <span id="overall-score" class="text-purple-400 font-bold text-xl">${currentScore} pts</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>Max Accuracy</span>
+                        <span class="text-green-400 font-bold">${maxAccuracyAttained} %</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>Prompts Used</span>
+                        <span class="text-yellow-400 font-bold">${promptsUsed}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span>Time Elapsed</span>
+                        <span class="text-blue-400 font-bold">${(asOfMillisSinceStart / 1000).toFixed(0)} s</span>
                     </div>
                 </div>
             `;
@@ -378,7 +681,7 @@ This is a simple project to demonstrate a multi-file output.
             outputTabsContainer.innerHTML = Object.keys(state.geminiOutput).map(fileName => {
                 const isActive = state.activeTab === fileName;
                 const activeClasses = isActive ? 'text-purple-400 border-b-2 border-purple-400' : 'text-gray-400 hover:text-white';
-                const icon = fileName.endsWith('.js') ? 'file-code' : 'file-text';
+                const icon = fileName.endsWith('.js') || fileName.endsWith('.java') || fileName.endsWith('.py') ? 'file-code' : 'file-text';
                 return `
                     <button class="flex items-center gap-2 py-2 px-4 border-r border-gray-700 transition-colors ${activeClasses}" data-file-name="${fileName}">
                         <i data-lucide="${icon}" class="w-4 h-4"></i>
@@ -395,7 +698,7 @@ This is a simple project to demonstrate a multi-file output.
         const renderEditorContent = () => {
             editorContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono">${state.geminiOutput[state.activeTab]}</pre>`;
         };
-
+        
         /**
          * Updates the problem/structure content in the left sidebar.
          */
@@ -439,34 +742,34 @@ Your task is to create a dynamic web application that displays a real-time clock
         };
 
 		/**
-		         * Sets the classes for the buttons based on the current step.
-		         */
-		        const updateButtonLayout = () => {
-		            const baseClasses = 'flex items-center justify-center p-2 rounded-md transition-all duration-300 font-medium disabled:bg-gray-600 disabled:cursor-not-allowed';
-		            const primaryClasses = 'flex-1 text-base h-12';
-		            const secondaryClasses = 'flex-grow text-sm h-10';
+		 * Sets the classes for the buttons based on the current step.
+		 */
+		const updateButtonLayout = () => {
+		    const baseClasses = 'flex items-center justify-center p-2 rounded-md transition-all duration-300 font-medium disabled:bg-gray-600 disabled:cursor-not-allowed';
+		    const primaryClasses = 'flex-1 text-base h-12';
+		    const secondaryClasses = 'flex-grow text-sm h-10';
 
-		            // Reset all buttons by setting their className (which overwrites existing classes)
-		            // Then add the base classes back.
-		            generateBtn.className = `${baseClasses} bg-purple-600 text-white hover:bg-purple-700`;
-		            testBtn.className = `${baseClasses} bg-sky-600 text-white hover:bg-sky-700`;
-		            submitBtn.className = `${baseClasses} bg-green-600 text-white hover:bg-green-700`;
+		    // Reset all buttons by setting their className (which overwrites existing classes)
+		    // Then add the base classes back.
+		    generateBtn.className = `${baseClasses} bg-purple-600 text-white hover:bg-purple-700`;
+		    testBtn.className = `${baseClasses} bg-sky-600 text-white hover:bg-sky-700`;
+		    submitBtn.className = `${baseClasses} bg-green-600 text-white hover:bg-green-700`;
 
-		            // Now, add the primary/secondary classes by splitting them
-		            if (state.step === 'prompt') {
-		                generateBtn.classList.add(...primaryClasses.split(' '));
-		                testBtn.classList.add(...secondaryClasses.split(' '));
-		                submitBtn.classList.add(...secondaryClasses.split(' '));
-		            } else if (state.step === 'test') {
-		                generateBtn.classList.add(...secondaryClasses.split(' '));
-		                testBtn.classList.add(...primaryClasses.split(' '));
-		                submitBtn.classList.add(...secondaryClasses.split(' '));
-		            } else if (state.step === 'submit') {
-		                generateBtn.classList.add(...secondaryClasses.split(' '));
-		                testBtn.classList.add(...secondaryClasses.split(' '));
-		                submitBtn.classList.add(...primaryClasses.split(' '));
-		            }
-		        };
+		    // Now, add the primary/secondary classes by splitting them
+		    if (state.step === 'prompt') {
+		        generateBtn.classList.add(...primaryClasses.split(' '));
+		        testBtn.classList.add(...secondaryClasses.split(' '));
+		        submitBtn.classList.add(...secondaryClasses.split(' '));
+		    } else if (state.step === 'test') {
+		        generateBtn.classList.add(...secondaryClasses.split(' '));
+		        testBtn.classList.add(...primaryClasses.split(' '));
+		        submitBtn.classList.add(...secondaryClasses.split(' '));
+		    } else if (state.step === 'submit') {
+		        generateBtn.classList.add(...secondaryClasses.split(' '));
+		        testBtn.classList.add(...secondaryClasses.split(' '));
+		        submitBtn.classList.add(...primaryClasses.split(' '));
+		    }
+		};
 				
         /**
          * The main render function to update the entire UI.
@@ -475,7 +778,7 @@ Your task is to create a dynamic web application that displays a real-time clock
             // Update theme classes on body
             body.className = `flex flex-col h-screen overflow-hidden font-sans antialiased transition-colors duration-300 ${state.theme === 'dark' ? 'bg-gray-900 text-gray-100' : 'bg-gray-100 text-gray-900'}`;
             
-            // Update panel classes
+            // Update panel classes for light/dark theme toggle
             document.querySelectorAll('.bg-gray-800').forEach(el => el.classList.toggle('bg-gray-200', state.theme === 'light'));
             document.querySelectorAll('.border-gray-700').forEach(el => el.classList.toggle('border-gray-300', state.theme === 'light'));
             document.querySelectorAll('.bg-gray-900').forEach(el => el.classList.toggle('bg-gray-50', state.theme === 'light'));
@@ -489,9 +792,23 @@ Your task is to create a dynamic web application that displays a real-time clock
             // Toggle theme icon
             themeToggleBtn.innerHTML = `<i data-lucide="${state.theme === 'dark' ? 'moon' : 'sun'}" class="w-5 h-5"></i>`;
 
-            // Update tab button classes
+            // Update tab button classes for left sidebar
             problemTabBtn.className = `py-2 px-4 rounded-md transition-colors ${state.activeLeftTab === 'problem' ? 'bg-purple-600 text-white' : 'hover:bg-gray-700'}`;
             structureTabBtn.className = `py-2 px-4 rounded-md transition-colors ${state.activeLeftTab === 'structure' ? 'bg-purple-600 text-white' : 'hover:bg-gray-700'}`;
+
+            // Update main navigation button classes
+            navDashboardBtn.className = `py-2 px-4 rounded-md transition-colors ${state.currentPage === 'dashboard' ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'}`;
+            // navAdminBtn is removed from HTML, so no need to update its class here
+            navRegisterBtn.className = `py-2 px-4 rounded-md transition-colors ${state.currentPage === 'register' ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'}`;
+
+
+            // Update input values to reflect state
+            // Admin inputs are now in admin.html, remove references here
+            // adminContestIdInput.value = state.contestId;
+            registerContestIdInput.value = state.contestId; // For register page
+            registerUserIdInput.value = state.userId;
+            contestantContestIdInput.value = state.contestId;
+            contestantUserIdInput.value = state.userId;
 
             // Render all dynamic components
             renderBonusBars();
@@ -500,86 +817,71 @@ Your task is to create a dynamic web application that displays a real-time clock
             renderEditorContent();
             renderSidebarContent();
             updateButtonLayout();
-            lucide.createIcons();
+            lucide.createIcons(); // Ensure icons are rendered after HTML updates
         };
 
         // --- Event Handlers & Core Logic ---
 
         /**
-         * Fetches the UI state from the backend.
+         * Initializes default values for inputs, especially contest start time.
          */
-        const loadUIState = async () => {
-            console.log(`Attempting to load UI state for user: ${state.userId}`);
-            try {
-                // Endpoint: GET /api/ui-state/{userId}
-                const loadedState = await callApi('GET', `ui-state/ui-state/${state.userId}`);
-                console.log('UI State loaded from backend:', loadedState);
-
-                // Update relevant parts of the frontend state from loaded data
-                // Only update properties that exist in the loadedState to avoid overwriting defaults
-                state.theme = loadedState.theme || state.theme;
-                state.geminiOutput = loadedState.geminiOutput || state.geminiOutput;
-                state.activeTab = loadedState.activeTab || state.activeTab;
-                state.buildLog = loadedState.buildLog || state.buildLog;
-                state.activeLeftTab = loadedState.activeLeftTab || state.activeLeftTab;
-                state.timeBonus = loadedState.timeBonus || state.timeBonus;
-                state.promptsBonus = loadedState.promptsBonus || state.promptsBonus;
-                state.accuracyBonus = loadedState.accuracyBonus || state.accuracyBonus;
-                state.speedBonus = loadedState.speedBonus || state.speedBonus;
-                state.timeBonusCountdown = loadedState.timeBonusCountdown || state.timeBonusCountdown;
-                state.step = loadedState.step || state.step;
-                state.isSidebarOpen = typeof loadedState.isSidebarOpen === 'boolean' ? loadedState.isSidebarOpen : state.isSidebarOpen;
-
-
-                buildLogElement.textContent = state.buildLog; // Update visible build log
-
-                renderUI(); // Re-render the UI with the loaded state
-                console.log('UI State updated from backend.');
-
-            } catch (error) {
-                console.error('Error loading UI state:', error);
-                // Optionally display an error to the user in a message box
-                // For this UI, we'll just log to console
-            }
+        const initializeDefaultInputValues = () => {
+            // Admin-specific, now in admin.html
+            // if (!contestStartTimeInput.value) {
+            //     contestStartTimeInput.value = Date.now() + 60000; // 1 minute from now
+            // }
         };
 
         /**
-         * Saves the current UI state to the backend.
+         * Fetches all current states for the given user/contest.
          */
-        const saveUIState = async () => {
-            console.log(`Attempting to save UI state for user: ${state.userId}`);
-            // Create a simplified state object to send, excluding functions/intervals
-            const stateToSave = {
-                theme: state.theme,
-                geminiOutput: state.geminiOutput,
-                activeTab: state.activeTab,
-                buildLog: state.buildLog,
-                activeLeftTab: state.activeLeftTab,
-                timeBonus: state.timeBonus,
-                promptsBonus: state.promptsBonus,
-                accuracyBonus: state.accuracyBonus,
-                speedBonus: state.speedBonus,
-                timeBonusCountdown: state.timeBonusCountdown,
-                step: state.step,
-                isSidebarOpen: state.isSidebarOpen,
-                // Add any other relevant state variables
-            };
+        const loadAllContestantStates = async () => {
+             const contestId = contestantContestIdInput.value;
+             const userId = contestantUserIdInput.value;
 
             try {
-                // Endpoint: POST /api/save-ui-state
-                await callApi('POST', `ui-state/save-ui-state`, {
-                    userId: state.userId,
-                    uiState: stateToSave
-                });
-                console.log('UI State saved to backend.');
+                const arenaState = await callApi('GET', `contestant/contests/${contestId}/users/${userId}/arenaState`);
+                state.arenaState = arenaState;
+                updateJsonDisplay('arenaStateOutput', arenaState);
             } catch (error) {
-                console.error('Error saving UI state:', error);
-                // Optionally display an error to the user
+                console.error("Failed to load ArenaState:", error);
+                state.arenaState = null; // Clear state on error
+                updateJsonDisplay('arenaStateOutput', null);
             }
+
+            try {
+                const problemState = await callApi('GET', `contestant/contests/${contestId}/users/${userId}/problemState`);
+                state.problemState = problemState;
+                updateJsonDisplay('problemStateOutput', problemState);
+            } catch (error) {
+                console.error("Failed to load ProblemState:", error);
+                state.problemState = null; // Clear state on error
+                updateJsonDisplay('problemStateOutput', null);
+            }
+
+            try {
+                const permanentState = await callApi('GET', `contestant/contests/${contestId}/users/${userId}/permanentState`);
+                state.permanentState = permanentState;
+                updateJsonDisplay('permanentStateOutput', permanentState);
+            } catch (error) {
+                console.error("Failed to load PermanentState:", error);
+                state.permanentState = null; // Clear state on error
+                updateJsonDisplay('permanentStateOutput', null);
+            }
+
+            try {
+                const problemMetadata = await callApi('GET', `contestant/problem/metadata`);
+                updateJsonDisplay('problemMetadataOutput', problemMetadata);
+            } catch (error) {
+                console.error("Failed to load ProblemMetadata:", error);
+                updateJsonDisplay('problemMetadataOutput', null);
+            }
+            // renderUI(); // Re-render UI after loading states - moved to showPage for dashboard
         };
 
+
         /**
-         * Simulates generating code and awards a prompts bonus.
+         * Handles the "Generate Output" button click, making a prompt API call.
          */
         const generateCode = async () => {
             if (state.isLoading) return;
@@ -598,42 +900,50 @@ Your task is to create a dynamic web application that displays a real-time clock
             buildLogElement.textContent = state.buildLog;
             loadingIndicator.classList.remove('hidden');
 
-            await delay(2000); // Simulate API call
-            // *** Here you would replace delay with an actual API call to your backend's Gemini endpoint ***
-            // Example:
-            // try {
-            //    const geminiResponse = await callApi('POST', '/api/generate-code', { prompt: promptInput.value });
-            //    const newFileName = geminiResponse.fileName; // Assuming backend returns fileName and code
-            //    state.geminiOutput[newFileName] = geminiResponse.code;
-            //    state.activeTab = newFileName;
-            // } catch (error) {
-            //    console.error("Gemini generation failed:", error);
-            //    state.buildLog += `\n> Generation failed: ${error.message}`;
-            //    // Handle error gracefully in UI
-            // }
+            const contestId = contestantContestIdInput.value; // Use contestant section's contestId
+            const userId = contestantUserIdInput.value;       // Use contestant section's userId
+            const promptText = promptInput.value;
+            const url = `contestant/contests/${contestId}/users/${userId}/prompt`;
 
+            try {
+                const response = await callApi('POST', url, promptText); // prompt is a simple string body
+                updateJsonDisplay('promptResponseOutput', response);
+                
+                // Update internal states from the response
+                if (response.arenaState) {
+                    state.arenaState = response.arenaState;
+                    updateJsonDisplay('arenaStateOutput', response.arenaState);
+                }
 
-            const promptsPoints = 50;
-            state.promptsBonus += promptsPoints;
-            const newFileName = `output_${Date.now()}.js`;
-            state.geminiOutput[newFileName] = `// Code for: ${promptInput.value}\n// generated at ${new Date().toLocaleTimeString()}\nconsole.log('Gemini generated this code!');`;
-            state.activeTab = newFileName;
-            state.buildLog += `\n> Successfully generated and added ${newFileName}.\n> Prompts bonus awarded: +${promptsPoints} pts.`;
+                if (response.reply && response.reply.text) {
+                    const newFileName = `gemini_output_${Date.now()}.txt`; // or .js, .md etc.
+                    state.geminiOutput[newFileName] = response.reply.text;
+                    state.activeTab = newFileName;
+                    state.buildLog += `\n> Successfully generated and added ${newFileName}.`;
+                }
 
-            state.isLoading = false;
-            loadingIndicator.classList.add('hidden');
-            generateBtn.disabled = false;
-            promptInput.disabled = false;
-            
-            // Trigger animation for Prompts Bonus
-            animateBonus(promptsPoints, 'text-teal-400');
+                if (response.bonuses && response.bonuses.length > 0) {
+                    animateBonuses(response.bonuses, response.arenaState.score);
+                    state.buildLog += `\n> Bonuses awarded: ${response.bonuses.map(b => b.bonusName).join(', ')}.`;
+                }
 
-            state.step = 'test';
-            renderUI();
+            } catch (error) {
+               console.error("Gemini generation (prompt) failed:", error);
+               state.buildLog += `\n> Generation failed: ${error.message}`;
+            } finally {
+                state.isLoading = false;
+                loadingIndicator.classList.add('hidden');
+                generateBtn.disabled = false;
+                promptInput.disabled = false;
+                generateIcon.innerHTML = `<i data-lucide="send" class="w-5 h-5 mr-2"></i>`;
+                generateText.textContent = 'Generate Output';
+                state.step = 'test';
+                renderUI(); // Re-render to reflect new state
+            }
         };
 
         /**
-         * Simulates running tests and awards an accuracy bonus.
+         * Handles the "Test Code" button click, making a test API call.
          */
         const testCode = async () => {
             if (state.isLoading) return;
@@ -644,108 +954,123 @@ Your task is to create a dynamic web application that displays a real-time clock
             buildLogElement.textContent = state.buildLog;
             loadingIndicator.classList.remove('hidden');
 
-            await delay(1500); // Simulate API call
-            // *** Here you would replace delay with an actual API call to your backend's test endpoint ***
-            // Example:
-            // try {
-            //    const testResult = await callApi('POST', '/api/test-code', { code: state.geminiOutput[state.activeTab] });
-            //    if (testResult.testsPassed) {
-            //        const accuracyPoints = testResult.accuracyScore; // Backend determines score
-            //        state.accuracyBonus += accuracyPoints;
-            //        state.buildLog += `\n> Tests passed! Accuracy bonus awarded: +${accuracyPoints} pts.`;
-            //    } else {
-            //        state.buildLog += `\n> Tests failed. Please review your code.`;
-            //    }
-            // } catch (error) {
-            //    console.error("Test failed:", error);
-            //    state.buildLog += `\n> Test execution failed: ${error.message}`;
-            //    // Handle error gracefully
-            // }
+            const contestId = contestantContestIdInput.value;
+            const userId = contestantUserIdInput.value;
+            const aiReplyText = aiReplyTextarea.value;
 
-            const accuracyPoints = 50 + Math.floor(Math.random() * 50);
-            state.accuracyBonus += accuracyPoints;
-            
-            state.buildLog += `\n> Tests passed! Accuracy bonus awarded: +${accuracyPoints} pts.`;
+            // Construct AIReply object for the request body
+            const aiReply = {
+                text: aiReplyText,
+                artifacts: {
+                    "code": state.geminiOutput[state.activeTab] || "// No code available", // Send current editor content
+                    "reply": aiReplyText // Example: using reply as an artifact key
+                }
+            };
+            const url = `contestant/contests/${contestId}/users/${userId}/test`;
 
-            state.isLoading = false;
-            loadingIndicator.classList.add('hidden');
-            testBtn.disabled = false;
+            try {
+                const response = await callApi('POST', url, aiReply);
+                updateJsonDisplay('testResponseOutput', response);
+                
+                // Update internal states from the response
+                if (response.arenaState) {
+                    state.arenaState = response.arenaState;
+                    updateJsonDisplay('arenaStateOutput', response.arenaState);
+                }
+                if (response.problemState) {
+                    state.problemState = response.problemState;
+                    updateJsonDisplay('problemStateOutput', response.problemState);
+                }
+                if (response.output && response.output.output) { // Assuming BuildOutput.output contains array of lines
+                    state.buildLog += `\n--- Test Output ---\n${response.output.output.join('\n')}\n--- End Test Output ---`;
+                }
+                state.buildLog += `\n> Tests Passed: ${response.output.testsPassed || 0}, Failed: ${response.output.testsFailed || 0}`;
 
-            // Trigger animation for Accuracy Bonus
-            animateBonus(accuracyPoints, 'text-green-400');
-
-            state.step = 'submit';
-            renderUI();
+                if (response.bonuses && response.bonuses.length > 0) {
+                    animateBonuses(response.bonuses, response.arenaState.score);
+                    state.buildLog += `\n> Bonuses awarded: ${response.bonuses.map(b => b.bonusName).join(', ')}.`;
+                }
+            } catch (error) {
+               console.error("Test failed:", error);
+               state.buildLog += `\n> Test execution failed: ${error.message}`;
+            } finally {
+                state.isLoading = false;
+                loadingIndicator.classList.add('hidden');
+                testBtn.disabled = false;
+                state.step = 'submit';
+                renderUI(); // Re-render to reflect new state
+            }
         };
 
         /**
-         * Locks in the score and resets the game for a new round.
+         * Handles the "Submit Final Solution" button click, making a submit API call.
          */
         const submitScore = async () => {
-            // Stop the countdowns
-            clearInterval(state.speedInterval);
-            clearInterval(state.timeInterval);
-            state.timeBonus = state.timeBonusCountdown; // Capture final time bonus value
+            if (state.isLoading) return;
+            state.isLoading = true;
+            submitBtn.disabled = true;
 
-            const finalScore = state.timeBonus + state.promptsBonus + state.speedBonus + state.accuracyBonus;
-            state.buildLog += `\n> Score submitted. Total for this round: ${finalScore} pts.`;
-            
-            // Trigger animation for Time Bonus
-            animateBonus(state.timeBonus, 'text-sky-400');
+            state.buildLog += `\n> Submitting final solution...`;
+            buildLogElement.textContent = state.buildLog;
+            loadingIndicator.classList.remove('hidden');
 
-            // *** NEW: Save final state to backend before resetting ***
-            await saveUIState(); // Ensure the final state is persisted
+            const contestId = contestantContestIdInput.value;
+            const userId = contestantUserIdInput.value;
+            const url = `contestant/contests/${contestId}/users/${userId}/submit`;
 
-            // Reset for new round after a short delay to let the animation play
-            setTimeout(() => {
-                state.timeBonus = 0;
-                state.promptsBonus = 0;
-                state.accuracyBonus = 0;
-                state.speedBonus = 180;
-                state.timeBonusCountdown = 3000;
-                state.step = 'prompt';
+            try {
+                const response = await callApi('POST', url);
+                updateJsonDisplay('submitResponseOutput', response);
 
-                // Restart intervals
-                state.timeInterval = setInterval(() => {
-                    state.timeBonusCountdown = Math.max(0, state.timeBonusCountdown - 1);
-                    renderBonusBars();
-                }, 1000);
-                state.speedInterval = setInterval(() => {
-                    state.speedBonus = Math.max(0, state.speedBonus - 1);
-                    renderBonusBars();
-                    renderScoreWidget();
-                }, 1000);
+                // Update internal states from the response
+                if (response.arenaState) {
+                    state.arenaState = response.arenaState;
+                    updateJsonDisplay('arenaStateOutput', response.arenaState);
+                }
+                if (response.problemState) {
+                    state.problemState = response.problemState;
+                    updateJsonDisplay('problemStateOutput', response.problemState);
+                }
+                if (response.permanentState) {
+                    state.permanentState = response.permanentState;
+                    updateJsonDisplay('permanentStateOutput', response.permanentState);
+                }
 
-                renderUI();
-            }, 1000);
+                if (response.bonuses && response.bonuses.length > 0) {
+                    animateBonuses(response.bonuses, response.arenaState.score);
+                    state.buildLog += `\n> Bonuses awarded: ${response.bonuses.map(b => b.bonusName).join(', ')}.`;
+                }
+                state.buildLog += `\n> Final score: ${response.arenaState ? response.arenaState.score : 'N/A'} pts.`;
+
+            } catch (error) {
+                console.error("Submit failed:", error);
+                state.buildLog += `\n> Submission failed: ${error.message}`;
+            } finally {
+                state.isLoading = false;
+                loadingIndicator.classList.add('hidden');
+                submitBtn.disabled = false;
+                state.step = 'prompt'; // Reset for a new round
+                renderUI(); // Re-render to reflect new state
+            }
         };
+
 
         // --- Event Listeners ---
         
         document.addEventListener('DOMContentLoaded', () => {
-            // Attempt to load initial state from backend
-            loadUIState();
-            renderUI(); // Initial render with default or potentially loaded state
-
-            // Total Time Bonus countdown
-            state.timeInterval = setInterval(() => {
-                state.timeBonusCountdown = Math.max(0, state.timeBonusCountdown - 1);
-                renderBonusBars();
-            }, 1000);
-
-            // Speed Bonus countdown
-            state.speedInterval = setInterval(() => {
-                state.speedBonus = Math.max(0, state.speedBonus - 1);
-                renderBonusBars();
-                renderScoreWidget();
-            }, 1000);
-
-            // Periodically save UI state to backend (e.g., every 5 seconds)
-            setInterval(saveUIState, 5000); 
+            initializeDefaultInputValues(); // Admin-specific initialization moved to admin.html's DOMContentLoaded
+            showPage('dashboard'); // Start on the dashboard page by default
 
             // Periodically load UI state from backend (e.g., every 7 seconds, for multi-user sync)
-            setInterval(loadUIState, 7000); 
+            // This needs a backend endpoint to save/load *UI specific state* like active tab, etc.
+            // For now, this is commented out as it needs a specific backend endpoint to persist client-side UI state.
+            // setInterval(loadUIState, 7000); 
         });
+
+        // Main Navigation
+        navDashboardBtn.addEventListener('click', () => showPage('dashboard'));
+        // navAdminBtn.addEventListener('click', () => showPage('admin')); // Removed, admin is now a separate page
+        navRegisterBtn.addEventListener('click', () => showPage('register'));
 
         // Toggle sidebar
         openSidebarBtn.addEventListener('click', () => {
@@ -785,10 +1110,44 @@ Your task is to create a dynamic web application that displays a real-time clock
             }
         });
 
-        // Gemini generate button
+        // Admin Button Event Listeners are now in admin.html
+        // newContestBtn.addEventListener('click', ...);
+        // getContestStateBtn.addEventListener('click', ...);
+        // getPermanentStatesBtn.addEventListener('click', ...);
+
+        // Register User Button Event Listener (now exclusively in arena.html's register-page section)
+        registerUserBtn.addEventListener('click', async () => {
+            const contestId = registerContestIdInput.value; // Use the contest ID from register page
+            const userId = registerUserIdInput.value;
+            const url = `admin/contests/${contestId}/users/${userId}/register`;
+            try {
+                const response = await callApi('POST', url, null); // No request body
+                if (typeof response === 'string') { // AdminAPI returns a string message
+                    showAlert(response);
+                }
+            } catch (error) {
+                // Error handled by callApi
+            }
+            // No need to loadAllContestantStates here, only when navigating to dashboard
+        });
+
+        // Contestant Button Event Listeners (all call loadAllContestantStates to refresh display)
+        getArenaStateBtn.addEventListener('click', loadAllContestantStates);
+        getProblemStateBtn.addEventListener('click', loadAllContestantStates);
+        getPermanentStateBtn.addEventListener('click', loadAllContestantStates);
+        getProblemMetadataBtn.addEventListener('click', loadAllContestantStates);
+
+        // Action buttons (Generate, Test, Submit)
         generateBtn.addEventListener('click', generateCode);
         testBtn.addEventListener('click', testCode);
         submitBtn.addEventListener('click', submitScore);
+
+        // Update state.contestId and state.userId when inputs change
+        // adminContestIdInput.addEventListener('change', ...); // Removed from arena.html
+        registerContestIdInput.addEventListener('change', () => { state.contestId = registerContestIdInput.value; });
+        registerUserIdInput.addEventListener('change', () => { state.userId = registerUserIdInput.value; });
+        contestantContestIdInput.addEventListener('change', () => { state.contestId = contestantContestIdInput.value; });
+        contestantUserIdInput.addEventListener('change', () => { state.userId = contestantUserIdInput.value; });
 
     </script>
 </body>
