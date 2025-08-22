@@ -116,6 +116,7 @@ public class ContestantAPI {
 	}	
 
 	private void applySubmitToStateAndGetBonuses(String userId, long time, SubmitResponse sr) throws IOException {
+		// initial business logic
 		sr.bonuses = new ArrayList<Bonus>();
 		sr.arenaState = getArenaState(userId);
 		sr.problemState = getProblemState(userId);
@@ -151,6 +152,7 @@ public class ContestantAPI {
 	}
 	
 	private void applyPromptToStateAndGetBonuses(String userId, AIReply aiReply, long time, PromptResponse pr) throws IOException {
+		// initial business logic
 		pr.arenaState = getArenaState(userId);
 		pr.bonuses = new ArrayList<Bonus>();
 		pr.reply = aiReply;
@@ -175,6 +177,7 @@ public class ContestantAPI {
 	}
 
 	private void applyTestToStateAndGetBonuses(String userId, ProblemMetadata pm, AIReply aiReply, long time, TestResponse tr) throws IOException {
+		// initial business logic
 		tr.bonuses = new ArrayList<Bonus>();
 		tr.arenaState = getArenaState(userId);
 		tr.problemState = getProblemState(userId);
