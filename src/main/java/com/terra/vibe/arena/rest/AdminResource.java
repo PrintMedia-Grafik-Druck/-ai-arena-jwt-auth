@@ -3,19 +3,21 @@ package com.terra.vibe.arena.rest;
 import com.terra.vibe.arena.api.AdminAPI;
 import com.terra.vibe.arena.pojo.ContestState;
 import com.terra.vibe.arena.pojo.PermanentState;
-import javax.ws.rs.Consumes; // Changed from jakarta.ws.rs
-import javax.ws.rs.GET;    // Changed from jakarta.ws.rs
-import javax.ws.rs.POST;   // Changed from jakarta.ws.rs
-import javax.ws.rs.Path;   // Changed from jakarta.ws.rs
-import javax.ws.rs.PathParam; // Changed from jakarta.ws.rs
-import javax.ws.rs.Produces;  // Changed from jakarta.ws.rs
-import javax.ws.rs.QueryParam;  // Changed from jakarta.ws.rs
-import javax.ws.rs.core.MediaType; // Changed from jakarta.ws.rs
-import javax.ws.rs.core.Response; // Changed from jakarta.ws.rs
+import com.terra.vibe.arena.pojo.User; // Keeping this import as it was in your provided code
+import com.terra.vibe.arena.pojo.ProblemMetadata; // Import ProblemMetadata POJO for reference
+import javax.ws.rs.Consumes;
+import javax.ws.rs.GET;
+import javax.ws.rs.POST;
+import javax.ws.rs.Path;
+import javax.ws.rs.PathParam;
+import javax.ws.rs.Produces;
+import javax.ws.rs.QueryParam;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
 
 import java.io.IOException;
 import java.util.Hashtable;
-import java.util.List; // For List<String> output and List<User> registeredUsers in POJOs
+import java.util.List;
 
 /**
  * REST Resource for Admin API operations.
@@ -56,11 +58,8 @@ public class AdminResource {
         try {
             adminAPI.newContest(contestId, contestLocalStartTime, contestLength, problemMetadata);
             return Response.ok("Contest " + contestId + " created successfully.").build();
-        } catch (IllegalStateException e) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                           .entity("Error: " + e.getMessage())
-                           .build();
-        } catch (IOException e) {
+        } catch (Exception e) { // Changed to catch generic Exception
+            e.printStackTrace(); // Added printStackTrace as in your provided code
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                            .entity("Server error creating contest: " + e.getMessage())
                            .build();

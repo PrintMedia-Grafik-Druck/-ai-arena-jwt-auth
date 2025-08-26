@@ -13,11 +13,11 @@ public class PermanentPersistence {
 		handler = new StateHandler(root);
 	}
 	
-	public void savePermanentState(String userId, PermanentState ps) throws IOException {
-		handler.writePojo(root + "/users/" + userId + "/problem.json", ps);
+	public void savePermanentState(String userId, String contestId, PermanentState ps) throws IOException {
+		handler.writePojo("users/" + userId + "/permanent.json", ps);
 	}
 	
-	public PermanentState loadPermanentState(String userId) throws IOException {
-		return handler.readPojo(root + "/users/" + userId + "/permanent.json", PermanentState.class);
+	public PermanentState loadPermanentState(String userId, String contestId) throws IOException {
+		return handler.readPojo("users/" + userId + "/permanent.json", PermanentState.class);
 	}		
 }

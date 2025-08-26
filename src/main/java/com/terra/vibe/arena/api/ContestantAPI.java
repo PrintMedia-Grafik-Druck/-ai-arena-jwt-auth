@@ -31,7 +31,7 @@ public class ContestantAPI {
 		admin = a;
 	}
 
-	private ArenaState getUntouchedTimeBasedArenaState() throws IOException {
+	public ArenaState getUntouchedTimeBasedArenaState() throws IOException {
 		ArenaState result = new ArenaState();
 		result.cAccuracyBonus = config.cAccuracyBonus;
 		result.cMaxProblemSpeed = config.cMaxProblemSpeed;
@@ -47,12 +47,29 @@ public class ContestantAPI {
 		return result;
 	}
 	
+	public ProblemState getUntouchedTimeBasedProblemState() throws IOException {
+		ProblemState result = new ProblemState();
+		result.complete = false;
+		result.submissions = new ArrayList<>();
+		return result;
+	}
+
+	public PermanentState getUntouchedTimeBasedPermanentState() throws IOException {
+		PermanentState result = new PermanentState();
+		result.complete = false;
+		result.finalScore = 0;
+		result.numPrompts = 0;
+		result.numSubmissions = 0;
+		result.totalTime = 0;
+		return result;
+	}
+	
 	public ArenaState getArenaState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
-		ArenaState curr = p.ap.loadArenaState(userId);
-		if (curr.cMaxPrompts == 0) {
+		ArenaState curr = p.ap.loadArenaState(userId, contestId);
+		if (curr == null || curr.cMaxPrompts == 0) {
 			curr = getUntouchedTimeBasedArenaState();
-			p.ap.saveArenaState(userId, curr);
+			p.ap.saveArenaState(userId, contestId, curr);
 		}
 		return curr;
 	}
@@ -60,42 +77,37 @@ public class ContestantAPI {
 	private void saveArenaState(String userId, ArenaState as) throws IOException {
 		// validate state
 		Persistence p = Persistence.getInstance(root);
-		p.ap.saveArenaState(userId, as);
-	}
-	
-	public ProblemMetadata getProblemMetadata() {
-		return null;
-		// add problem metadata to admin
+		p.ap.saveArenaState(userId, contestId, as);
 	}
 	
 	public ProblemState getProblemState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
-		ProblemState curr = p.prp.loadProblemState(userId);
+		ProblemState curr = p.prp.loadProblemState(userId, contestId);
 		return curr;
 	}
 	
 	private void saveProblemState(String userId, ProblemState ps) throws IOException {
 		// validate state
 		Persistence p = Persistence.getInstance(root);
-		p.prp.saveProblemState(userId, ps);
+		p.prp.saveProblemState(userId, contestId, ps);
 	}
 
 	public PermanentState getPermanentState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
-		PermanentState curr = p.pep.loadPermanentState(userId);
+		PermanentState curr = p.pep.loadPermanentState(userId, contestId);
 		return curr;
 	}
 
 	private void savePermanentState(String userId, PermanentState ps) throws IOException {
 		// validate state
 		Persistence p = Persistence.getInstance(root);
-		p.pep.savePermanentState(userId, ps);
+		p.pep.savePermanentState(userId, contestId, ps);
 	}
 
 	public PromptResponse prompt(String userId, String prompt) throws IOException, InterruptedException {
 		long time = System.currentTimeMillis();
 		PromptResponse result = new PromptResponse();
-		AIReply air = new GeminiService().generateAIReply(prompt, getProblemMetadata());
+		AIReply air = new GeminiService().generateAIReply(prompt, admin.getContestState(contestId).problemMetadata);
 		applyPromptToStateAndGetBonuses(userId, air, time, result);
 		return result;
 	}
@@ -103,7 +115,7 @@ public class ContestantAPI {
 	public TestResponse test(String userId, AIReply aiReply) throws IOException {
 		long time = System.currentTimeMillis();
 		TestResponse result = new TestResponse();
-		ProblemMetadata pm = getProblemMetadata();
+		ProblemMetadata pm = admin.getContestState(contestId).problemMetadata;
 		applyTestToStateAndGetBonuses(userId, pm, aiReply, time, result);
 		return result;		
 	}

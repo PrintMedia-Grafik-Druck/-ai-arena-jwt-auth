@@ -3,13 +3,9 @@ package com.terra.vibe.arena.gemini; // You might want to put this in a new 'gem
 import com.terra.vibe.arena.pojo.ProblemMetadata;
 import com.terra.vibe.arena.pojo.transport.AIReply;
 
-import com.google.cloud.aiplatform.v1beta1.EndpointName;
-import com.google.cloud.aiplatform.v1beta1.PredictResponse;
-import com.google.cloud.aiplatform.v1beta1.PredictionServiceClient;
-import com.google.cloud.aiplatform.v1beta1.PredictionServiceSettings;
-import com.google.protobuf.Value;
-import com.google.protobuf.Struct;
-import com.google.protobuf.util.JsonFormat;
+import com.google.genai.Client;
+import com.google.genai.types.GenerateContentResponse;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper; // For robust JSON deserialization
 
 import java.io.IOException;
@@ -19,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random; // For exponential backoff jitter
 import java.util.concurrent.TimeUnit; // For Thread.sleep
+
+import javax.ws.rs.core.Response;
 
 /**
  * Service class to interact with the Google Gemini AI Platform.
@@ -31,9 +29,11 @@ public class GeminiService {
     private static final String PROJECT_ID = "YOUR_GCP_PROJECT_ID"; 
     private static final String LOCATION = "us-central1"; // Or your preferred region (e.g., "asia-east1")
     private static final String MODEL_ID = "gemini-2.5-flash-preview-05-20"; // Recommended Gemini Flash model
-
+    private final int maxRetries = 5;
+    private final long initialDelayMs = 500;
     private final ObjectMapper objectMapper; // Jackson ObjectMapper for JSON handling
-
+    private static Random random = new Random();
+    
     public GeminiService() {
         this.objectMapper = new ObjectMapper();
     }
@@ -49,12 +49,11 @@ public class GeminiService {
      * @throws InterruptedException If the thread is interrupted during backoff.
      */
     public AIReply generateAIReply(String userPrompt, ProblemMetadata problemMetadata) throws IOException, InterruptedException {
-        PredictionServiceSettings predictionServiceSettings =
-                PredictionServiceSettings.newBuilder()
-                        .setEndpoint(LOCATION + "-aiplatform.googleapis.com:443")
-                        .build();
-
         // Construct the detailed prompt for Gemini, enforcing JSON output structure
+    	String targetPaths = "";
+    	for (String s : problemMetadata.targetPaths.keySet()) {
+    		targetPaths += problemMetadata.targetPaths.get(s) + "\n";
+    	}
         String fullPrompt = String.format(
             "You are a helpful coding assistant for a programming contest. Your task is to generate code based on a user's request and provided problem metadata. " +
             "IMPORTANT: Your response MUST be a JSON object that maps directly to the following structure:\n" +
@@ -73,54 +72,26 @@ public class GeminiService {
             "User Request: %s",
             // Safely get problem statement and target paths
             problemMetadata != null && problemMetadata.problemStatement != null ? problemMetadata.problemStatement : "No problem statement provided.",
-            problemMetadata != null && problemMetadata.targetPaths != null ? JsonFormat.printer().print(convertToProtobufStruct(problemMetadata.targetPaths)) : "{}",
+            problemMetadata != null && problemMetadata.targetPaths != null ? "{" + targetPaths + "}" : "{}",
             userPrompt
         );
 
-        // Prepare the instance for the prediction request
-        Value.Builder instance = Value.newBuilder();
-        Struct.Builder instanceStruct = Struct.newBuilder();
-        instanceStruct.putFields("prompt", Value.newBuilder().setStringValue(fullPrompt).build());
-        instance.setStructValue(instanceStruct.build());
-
-        List<Value> instances = new ArrayList<>();
-        instances.add(instance.build());
-
-        // Define the response schema explicitly matching the AIReply POJO
-        // This is crucial for strong type guidance for Gemini
-        Struct.Builder responseSchemaBuilder = Struct.newBuilder();
-        responseSchemaBuilder.putFields("text", Value.newBuilder().setStructValue(Struct.newBuilder().putFields("type", Value.newBuilder().setStringValue("STRING").build()).build()).build());
-        responseSchemaBuilder.putFields("artifacts", Value.newBuilder().setStructValue(Struct.newBuilder()
-                .putFields("type", Value.newBuilder().setStringValue("OBJECT").build())
-                .putFields("additionalProperties", Value.newBuilder().setStructValue(Struct.newBuilder().putFields("type", Value.newBuilder().setStringValue("STRING").build()).build()).build())
-                .build()).build());
-
-        // Configure generation parameters, specifically for JSON response
-        Struct.Builder generationConfigBuilder = Struct.newBuilder();
-        generationConfigBuilder.putFields("responseMimeType", Value.newBuilder().setStringValue("application/json").build());
-        generationConfigBuilder.putFields("responseSchema", Value.newBuilder().setStructValue(responseSchemaBuilder.build()).build());
-
-        Value parameters = Value.newBuilder().setStructValue(generationConfigBuilder.build()).build();
-
-        EndpointName endpoint = EndpointName.of(PROJECT_ID, LOCATION, MODEL_ID);
-
-        int maxRetries = 5;
-        long initialDelayMs = 1000; // 1 second
-        Random random = new Random();
-
-        try (PredictionServiceClient predictionServiceClient = PredictionServiceClient.create(predictionServiceSettings)) {
+        try (Client client = new Client()) {
             for (int i = 0; i < maxRetries; i++) {
                 try {
-                    PredictResponse predictResponse = predictionServiceClient.predict(endpoint, instances, parameters);
-                    if (!predictResponse.getPredictionsList().isEmpty()) {
-                        Value prediction = predictResponse.getPredictionsList().get(0);
+                    GenerateContentResponse response =
+                            client.models.generateContent(
+                                "gemini-2.5-flash", // Using gemini-2.5-flash as discussed
+                                fullPrompt,
+                                null);
+                    String rawResponse = response.text();
+                    client.close();
+                    System.out.println("Raw Gemini Response: " + rawResponse); // Log the raw response
+                    String jsonResponse = rawResponse.replace("```json", "").replace("```", "").trim();
+                    System.out.println("Cleaned JSON Response: " + jsonResponse); // Log the cleaned response
                         
-                        // Convert Protobuf Value to JSON string
-                        String jsonResponse = JsonFormat.printer().print(prediction);
-                        
-                        // Use Jackson ObjectMapper to deserialize the JSON string into AIReply POJO
-                        return objectMapper.readValue(jsonResponse, AIReply.class);
-                    }
+                    // Use Jackson ObjectMapper to deserialize the JSON string into AIReply POJO
+                    return objectMapper.readValue(jsonResponse, AIReply.class);           
                 } catch (Exception e) {
                     if (i < maxRetries - 1) {
                         long delayMs = initialDelayMs * (1L << i) + random.nextInt(1000); // Exponential backoff with jitter
@@ -133,17 +104,5 @@ public class GeminiService {
             }
         }
         throw new IOException("Failed to get a valid response from Gemini API after multiple retries.");
-    }
-
-    /**
-     * Helper to convert a Java Map<String, String> to Google Protobuf Struct.
-     * This is needed because ProblemMetadata.targetPaths is a Hashtable<String, String>.
-     */
-    private Struct convertToProtobufStruct(Map<String, String> stringMap) {
-        Struct.Builder structBuilder = Struct.newBuilder();
-        if (stringMap != null) {
-            stringMap.forEach((key, val) -> structBuilder.putFields(key, Value.newBuilder().setStringValue(val).build()));
-        }
-        return structBuilder.build();
     }
 }

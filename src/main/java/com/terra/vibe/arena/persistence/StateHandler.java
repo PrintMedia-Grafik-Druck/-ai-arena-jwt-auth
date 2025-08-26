@@ -24,7 +24,7 @@ public class StateHandler {
 
     // Helper Methods
     <T> T readPojo(String filePath, Class<T> valueType) throws IOException {
-        //System.out.println("Reading: " + UrlProvider.getBasePath() + " / " + userId + " / " + filePath);
+        System.out.println("Reading: " + basePath + "/" + filePath);
         Path path = Paths.get(basePath, filePath);
         Files.createDirectories(path.getParent()); // Create parent directories if they don't exist
         if (Files.exists(path)) {
@@ -34,7 +34,7 @@ public class StateHandler {
     }
 
     void writePojo(String filePath, Object object) throws IOException {
-        //System.out.println("Writing: " + UrlProvider.getBasePath() + " / " + userId + " / " + filePath);
+        System.out.println("Writing: " + basePath + "/" + filePath);
         Path path = Paths.get(basePath, filePath);
         Files.createDirectories(path.getParent());
         objectMapper.writeValue(path.toFile(), object);

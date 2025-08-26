@@ -46,5 +46,6 @@ com\terra\vibe\arena\tester\Tester.class
 com\example\vibecoder\InstructionsAPI.class
 com\terra\vibe\arena\persistence\Persistence.class
 com\terra\vibe\arena\pojo\User.class
+com\terra\vibe\arena\gemini\GeminiService.class
 com\example\vibecoder\VibeCoderApplication.class
 com\terra\vibe\arena\pojo\ProblemState.class

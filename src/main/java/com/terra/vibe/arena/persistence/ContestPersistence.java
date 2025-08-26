@@ -14,10 +14,11 @@ public class ContestPersistence {
 	}
 	
 	public void saveContestState(ContestState cs) throws IOException {
-		handler.writePojo(root + "/contest.json", cs);
+		System.out.println("Writing\n" + cs + "\nto\ncontest.json");
+		handler.writePojo("contest.json", cs);
 	}
 	
 	public ContestState loadContestState() throws IOException {
-		return handler.readPojo(root + "/contest.json", ContestState.class);
+		return handler.readPojo("contest.json", ContestState.class);
 	}
 }

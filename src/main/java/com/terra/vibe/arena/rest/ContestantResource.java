@@ -27,7 +27,7 @@ import java.io.IOException;
  */
 @Path("/contestant")
 @Produces(MediaType.APPLICATION_JSON)
-@Consumes(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON) // This applies to all methods by default
 public class ContestantResource {
 
     // In a real application, these would ideally be injected (e.g., using CDI or Spring)
@@ -84,18 +84,24 @@ public class ContestantResource {
 
     /**
      * Retrieves the problem metadata.
-     * GET /api/contestant/problem/metadata
-     * Note: ProblemMetadata is currently returned as null by the underlying API.
+     * GET /api/contestant/problem/metadata/{contestId}
+     *
+     * @param contestId The ID of the contest.
      * @return The ProblemMetadata object.
      */
     @GET
-    @Path("/problem/metadata")
-    public Response getProblemMetadata() {
-        // Since getProblemMetadata() in ContestantAPI currently returns null
-        // this will return a 204 No Content or a null JSON body.
-        // If ProblemMetadata POJO needs to be returned, it should be populated in the API.
-        ProblemMetadata problemMetadata = getContestantAPI("dummyContestId").getProblemMetadata(); // ContestId doesn't matter here
-        return Response.ok(problemMetadata).build();
+    @Path("/problem/metadata/{contestId}") // Updated path to include contestId
+    public Response getProblemMetadata(@PathParam("contestId") String contestId) {
+        try {
+            // Get problemMetadata from the ContestState via AdminAPI
+            ProblemMetadata problemMetadata = adminAPI.getContestState(contestId).problemMetadata;
+            return Response.ok(problemMetadata).build();
+        } catch (IOException e) {
+            e.printStackTrace(); // Log the stack trace for debugging
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("Server error retrieving problem metadata: " + e.getMessage())
+                    .build();
+        }
     }
 
     /**
@@ -152,6 +158,7 @@ public class ContestantResource {
      */
     @POST
     @Path("/contests/{contestId}/users/{userId}/prompt")
+    @Consumes(MediaType.TEXT_PLAIN) // <--- ADDED THIS LINE
     public Response prompt(
             @PathParam("contestId") String contestId,
             @PathParam("userId") String userId,
@@ -159,12 +166,11 @@ public class ContestantResource {
         try {
             PromptResponse response = getContestantAPI(contestId).prompt(userId, prompt);
             return Response.ok(response).build();
-        } catch (Exception e) {
-			e.printStackTrace();
+        } catch (IOException | InterruptedException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                            .entity("Server error during prompt submission: " + e.getMessage())
                            .build();
-		}
+        }
     }
 
     /**

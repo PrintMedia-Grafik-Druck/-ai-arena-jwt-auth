@@ -11,4 +11,5 @@ public class ContestState {
 	public long startTimeMillis;
 	public long endTimeMillis;
 	public List<User> registeredUsers;
+	public ProblemMetadata problemMetadata;
 }

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            @apply bg-gray-100 text-gray-900;
+        }
+        .container {
+            @apply max-w-7xl mx-auto p-8;
+        }
+        .card {
+            @apply bg-white rounded-xl shadow-lg p-6 mb-6;
+        }
+        .input-field {
+            @apply border border-gray-300 rounded-lg p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500;
+        }
+        .btn {
+            @apply bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out shadow-md;
+        }
+        .btn-green {
+            @apply bg-green-600 hover:bg-green-700;
+        }
+        .btn-red {
+            @apply bg-red-600 hover:bg-red-700;
+        }
+        pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        /* Modal styles */
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed; /* Stay in place */
+            z-index: 1001; /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%; /* Full width */
+            height: 100%; /* Full height */
+            overflow: auto; /* Enable scroll if needed */
+            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 20px;
+            border-radius: 0.75rem;
+            width: 80%;
+            max-width: 500px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1), 0 10px 15px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .close-button {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #aaa;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased">
+
+    <!-- Modal for alerts -->
+    <div id="alertModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeModal()">&times;</span>
+            <p id="alertMessage" class="text-lg font-medium text-center"></p>
+            <div class="flex justify-center mt-4">
+                <button class="btn" onclick="closeModal()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <h1 class="text-4xl font-bold text-center text-blue-700 mb-10">Admin Dashboard</h1>
+
+        <!-- Contest Management -->
+        <div class="card">
+            <h2 class="text-2xl font-semibold text-blue-600 mb-4 flex items-center gap-2">
+                <i data-lucide="award" class="w-6 h-6"></i> Contest Management
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="adminContestId" class="block text-sm font-medium text-gray-700 mb-1">Contest ID:</label>
+                    <input type="text" id="adminContestId" value="myContest" class="input-field mb-4">
+                </div>
+                <div>
+                    <label for="contestStartTime" class="block text-sm font-medium text-gray-700 mb-1">Start Time (ms from epoch):</label>
+                    <input type="number" id="contestStartTime" value="" class="input-field mb-4">
+                    <p class="text-xs text-gray-500 mt-1">Leave empty for 1 min from now</p>
+                </div>
+                <div>
+                    <label for="contestLength" class="block text-sm font-medium text-gray-700 mb-1">Length (ms):</label>
+                    <input type="number" id="contestLength" value="3600000" class="input-field mb-4"> <!-- 1 hour -->
+                </div>
+                <div>
+                    <label for="problemMetadata" class="block text-sm font-medium text-gray-700 mb-1">Problem Metadata (JSON string):</label>
+                    <textarea id="problemMetadata" class="input-field h-24 resize-y bg-gray-700 text-white">{
+    "srcFolder": "projects",
+    "problemName": "AWS Lambda Management Challenge",
+    "problemStatement": "\n# AWS Lambda Management Challenge\n\n## Problem Description\n\nYour task is to write a Java class, `LambdaManager.java`, that interacts with the AWS Lambda API to perform specific management operations. This challenge focuses on creating, updating, and deleting Lambda functions, as well as managing their permissions.\n\nThe `LambdaManager` class will need to provide methods for the following functionalities:\n\n1.  **Create Lambda Function**: A method that takes parameters such as function name, runtime, handler, and an S3 bucket/key for the deployment package. It should return the ARN of the created function.\n2.  **Update Lambda Function Code**: A method that updates the code of an existing Lambda function, specified by its name, using a new deployment package from S3.\n3.  **Update Lambda Function Configuration**: A method to update configuration details like memory, timeout, or environment variables for an existing Lambda function.\n4.  **Delete Lambda Function**: A method that removes a Lambda function given its name.\n5.  **Add Permission to Lambda Function**: A method to add a resource-based policy to a Lambda function, allowing a specified AWS service (e.g., S3, SNS) to invoke it.\n6.  **Remove Permission from Lambda Function**: A method to remove a previously added permission statement from a Lambda function.\n\n## Constraints\n\n* You must use the AWS SDK for Java.\n* Assume appropriate IAM roles and permissions are configured for your application to interact with Lambda.\n* Error handling should be robust, catching AWS-specific exceptions and providing informative messages.\n* The deployment package will always be provided via an S3 bucket and key.\n\n## Deliverables\n\nYou will submit the `LambdaManager.java` file. The solution should be self-contained within this single file.\n",
+    "targetPaths": {
+        "LambdaManager.java": "src/main/java/com/example/lambda"
+    },
+    "testCommand": "mvn clean package",
+    "tester": null
+}</textarea>
+                </div>
+            </div>
+            <div class="mt-6 flex justify-center">
+                <button id="newContestBtn" class="btn btn-green">Create Contest</button>
+            </div>
+        </div>
+
+        <div class="card bg-gray-800 border border-gray-700 mt-8">
+            <h2 class="text-2xl font-semibold mb-4 text-blue-400">Contest State & Permanent Records</h2>
+            <div class="flex justify-between space-x-4">
+                <button id="getContestStateBtn" class="btn flex-1">Get Contest State</button>
+                <button id="getPermanentStatesBtn" class="btn flex-1">Get All Permanent States</button>
+            </div>
+            <div class="mt-4 p-4 bg-gray-900 rounded-lg">
+                <h3 class="text-lg font-semibold mb-2 text-gray-200">Current Contest State:</h3>
+                <pre id="contestStateOutput" class="text-sm overflow-auto max-h-48 text-gray-300"></pre>
+                <h3 class="text-lg font-semibold mb-2 mt-4 text-gray-200">All Users Permanent States:</h3>
+                <pre id="permanentStatesOutput" class="text-sm overflow-auto max-h-48 text-gray-300"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API Base URL - *** IMPORTANT: Replace with your actual backend API URL ***
+        const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
+
+        // --- DOM Elements ---
+        const adminContestIdInput = document.getElementById('adminContestId');
+        const contestStartTimeInput = document.getElementById('contestStartTime');
+        const contestLengthInput = document.getElementById('contestLength');
+        const problemMetadataInput = document.getElementById('problemMetadata');
+        const newContestBtn = document.getElementById('newContestBtn');
+        const getContestStateBtn = document.getElementById('getContestStateBtn');
+        const getPermanentStatesBtn = document.getElementById('getPermanentStatesBtn');
+        const contestStateOutput = document.getElementById('contestStateOutput');
+        const permanentStatesOutput = document.getElementById('permanentStatesOutput');
+
+        // --- Utility Functions ---
+        function showAlert(message) {
+            document.getElementById('alertMessage').innerText = message;
+            document.getElementById('alertModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('alertModal').style.display = 'none';
+        }
+
+        function updateJsonDisplay(elementId, data) {
+            const element = document.getElementById(elementId);
+            if (data) {
+                element.textContent = JSON.stringify(data, null, 2);
+            } else {
+                element.textContent = 'No data available or not applicable.';
+            }
+        }
+
+        async function callApi(method, path, body = null) {
+            const headers = {
+                'Accept': 'application/json, text/plain, */*'
+            };
+
+            const config = {
+                method: method,
+                headers: headers
+            };
+
+            if (body !== null) {
+                if (typeof body === 'string') {
+                    config.headers['Content-Type'] = 'text/plain';
+                } else {
+                    config.headers['Content-Type'] = 'application/json';
+                    config.body = JSON.stringify(body);
+                }
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}${path}`, config);
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    showAlert(`Error ${response.status}: ${errorText || response.statusText}`);
+                    throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
+                }
+
+                const contentType = response.headers.get("content-type");
+                
+                if (path.includes("/new") || path.includes("/register")) {
+                    return await response.text();
+                } 
+                else if (contentType && contentType.includes("application/json")) {
+                    try {
+                        return await response.json();
+                    } catch (jsonParseError) {
+                        console.warn(`JSON parse failed for path: ${path}. Server responded with: '${await response.text()}'`);
+                        return await response.text(); 
+                    }
+                } 
+                else {
+                    return await response.text();
+                }
+            } catch (error) {
+                console.error(`API call ${method} ${path} failed:`, error);
+                if (!error.message.includes("HTTP error")) { 
+                    showAlert(`API call failed: ${error.message}`);
+                }
+                throw error;
+            }
+        }
+
+        /**
+         * Initializes default values for inputs, especially contest start time.
+         */
+        const initializeDefaultInputValues = () => {
+            if (!contestStartTimeInput.value) {
+                contestStartTimeInput.value = Date.now() + 60000; // 1 minute from now
+            }
+        };
+
+        // --- Event Listeners ---
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDefaultInputValues();
+            lucide.createIcons(); // Render Lucide icons
+        });
+
+        // Admin Button Event Listeners
+        newContestBtn.addEventListener('click', async () => {
+            const contestId = adminContestIdInput.value;
+            let startTime = contestStartTimeInput.value;
+            const length = contestLengthInput.value;
+            const problemMetadata = problemMetadataInput.value; // This is now the full JSON string from the textarea
+
+            if (!startTime) {
+                startTime = (Date.now() + 60000).toString();
+                contestStartTimeInput.value = startTime;
+            }
+            // Construct the URL with problemMetadata as a URL-encoded query parameter
+            const url = `admin/contests/${contestId}/new?startTime=${startTime}&length=${length}&problemMetadata=${encodeURIComponent(problemMetadata)}`;
+            try {
+                const responseText = await callApi('POST', url, null); // Body is null as problemMetadata is in URL
+                showAlert(responseText); 
+            } catch (error) {
+                // Error handled by callApi's showAlert
+            }
+        });
+
+        getContestStateBtn.addEventListener('click', async () => {
+            const contestId = adminContestIdInput.value;
+            const url = `admin/contests/${contestId}/state`;
+            try {
+                const data = await callApi('GET', url);
+                updateJsonDisplay('contestStateOutput', data);
+            } catch (error) {
+                // Error handled by callApi
+            }
+        });
+
+        getPermanentStatesBtn.addEventListener('click', async () => {
+            const contestId = adminContestIdInput.value;
+            const url = `admin/contests/${contestId}/permanentStates`;
+            try {
+                const data = await callApi('GET', url);
+                updateJsonDisplay('permanentStatesOutput', data);
+            } catch (error) {
+                // Error handled by callApi
+            }
+        });
+
+    </script>
+</body>
+</html>

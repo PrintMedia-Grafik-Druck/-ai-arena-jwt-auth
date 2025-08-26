@@ -16,26 +16,11 @@
     <dependencies>
     
 <!-- In your <dependencies> section -->
-<dependency>
-    <groupId>com.google.cloud</groupId>
-    <artifactId>google-cloud-aiplatform</artifactId>
-    <version>3.40.0</version> <!-- Check for the latest stable version -->
-</dependency>
-<dependency>
-    <groupId>com.google.api.grpc</groupId>
-    <artifactId>proto-google-cloud-aiplatform-v1beta1</artifactId>
-    <version>3.40.0</version> <!-- Should match google-cloud-aiplatform version -->
-</dependency>
-<dependency>
-    <groupId>io.grpc</groupId>
-    <artifactId>grpc-netty-shaded</artifactId>
-    <version>1.60.1</version> <!-- Example, use a compatible version -->
-</dependency>
-<dependency>
-    <groupId>com.google.protobuf</groupId>
-    <artifactId>protobuf-java-util</artifactId>
-    <version>3.25.1</version> <!-- Example, use a compatible version -->
-</dependency>    
+  <dependency>
+    <groupId>com.google.genai</groupId>
+    <artifactId>google-genai</artifactId>
+    <version>1.0.0</version>
+  </dependency>
     <dependency>
     <groupId>org.junit.jupiter</groupId>
     <artifactId>junit-jupiter-api</artifactId>

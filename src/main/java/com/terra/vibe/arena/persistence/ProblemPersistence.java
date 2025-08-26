@@ -13,11 +13,11 @@ public class ProblemPersistence {
 		handler = new StateHandler(root);
 	}
 	
-	public void saveProblemState(String userId, ProblemState ps) throws IOException {
-		handler.writePojo(root + "/users/" + userId + "/problem.json", ps);
+	public void saveProblemState(String userId, String contestId, ProblemState ps) throws IOException {
+		handler.writePojo("users/" + userId + "/problem.json", ps);
 	}
 	
-	public ProblemState loadProblemState(String userId) throws IOException {
-		return handler.readPojo(root + "/users/" + userId + "/problem.json", ProblemState.class);
+	public ProblemState loadProblemState(String userId, String contestId) throws IOException {
+		return handler.readPojo("users/" + userId + "/problem.json", ProblemState.class);
 	}		
 }
