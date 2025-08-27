@@ -43,11 +43,11 @@
 	    <artifactId>json</artifactId>
 	    <version>20231013</version> 
    	</dependency>
-    <dependency>
+    <!--dependency> need 2.17.2 for google genai
         <groupId>com.fasterxml.jackson.core</groupId>
         <artifactId>jackson-databind</artifactId>
         <version>2.13.4</version>
-    </dependency>
+    </dependency-->
 	<dependency>
 	    <groupId>org.glassfish.jersey.media</groupId>
 	    <artifactId>jersey-media-json-jackson</artifactId>

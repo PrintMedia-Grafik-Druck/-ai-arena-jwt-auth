@@ -1,12 +1,24 @@
 package com.terra.vibe.arena.api;
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.FileReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Hashtable;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.terra.vibe.arena.gemini.GeminiService;
 import com.terra.vibe.arena.persistence.Persistence;
 import com.terra.vibe.arena.pojo.ArenaState;
+import com.terra.vibe.arena.pojo.BuildOutput;
 import com.terra.vibe.arena.pojo.PermanentState;
 import com.terra.vibe.arena.pojo.ProblemMetadata;
 import com.terra.vibe.arena.pojo.ProblemState;
@@ -16,6 +28,7 @@ import com.terra.vibe.arena.pojo.transport.Bonus;
 import com.terra.vibe.arena.pojo.transport.PromptResponse;
 import com.terra.vibe.arena.pojo.transport.SubmitResponse;
 import com.terra.vibe.arena.pojo.transport.TestResponse;
+import com.terra.vibe.arena.tester.MavenOutputReader;
 
 public class ContestantAPI {
 
@@ -23,7 +36,8 @@ public class ContestantAPI {
 	private ArenaState config;
 	private String contestId;
 	AdminAPI admin;
-	
+	private static final AtomicInteger testCounter = new AtomicInteger(0);
+
 	public ContestantAPI(AdminAPI a, String root, String contestId, ArenaState config) {
 		this.root = root;
 		this.config = config;
@@ -46,7 +60,7 @@ public class ContestantAPI {
 		result.submitted = false;
 		return result;
 	}
-	
+
 	public ProblemState getUntouchedTimeBasedProblemState() throws IOException {
 		ProblemState result = new ProblemState();
 		result.complete = false;
@@ -63,7 +77,7 @@ public class ContestantAPI {
 		result.totalTime = 0;
 		return result;
 	}
-	
+
 	public ArenaState getArenaState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
 		ArenaState curr = p.ap.loadArenaState(userId, contestId);
@@ -73,19 +87,19 @@ public class ContestantAPI {
 		}
 		return curr;
 	}
-	
+
 	private void saveArenaState(String userId, ArenaState as) throws IOException {
 		// validate state
 		Persistence p = Persistence.getInstance(root);
 		p.ap.saveArenaState(userId, contestId, as);
 	}
-	
+
 	public ProblemState getProblemState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
 		ProblemState curr = p.prp.loadProblemState(userId, contestId);
 		return curr;
 	}
-	
+
 	private void saveProblemState(String userId, ProblemState ps) throws IOException {
 		// validate state
 		Persistence p = Persistence.getInstance(root);
@@ -115,9 +129,89 @@ public class ContestantAPI {
 	public TestResponse test(String userId, AIReply aiReply) throws IOException {
 		long time = System.currentTimeMillis();
 		TestResponse result = new TestResponse();
+
+		// 1. Get the ProblemMetadata
 		ProblemMetadata pm = admin.getContestState(contestId).problemMetadata;
+
+		// 2. Copy the project tree from the source path
+		int testNumber = testCounter.incrementAndGet();
+		String testPath = Paths.get(root, "tests", String.valueOf(testNumber)).toString();
+		File destDir = new File(testPath);
+		if (!destDir.exists()) {
+			destDir.mkdirs();
+		}
+		Path sourcePath = Paths.get(pm.srcFolder);
+		Files.walk(sourcePath).forEach(source -> {
+			try {
+				Path destination = Paths.get(testPath, sourcePath.relativize(source).toString());
+				Files.copy(source, destination);
+			} catch (IOException e) {
+				throw new RuntimeException("Failed to copy directory tree", e);
+			}
+		});
+
+		// Save the file content from the request into the new project folder
+		for (String artifactKey : aiReply.artifacts.keySet()) {
+			String filePath = pm.targetPaths.get(artifactKey);
+			if (filePath != null) {
+				Path savePath = Paths.get(testPath, filePath);
+				File file = savePath.toFile();
+				File parentDir = file.getParentFile();
+				if (!parentDir.exists()) {
+					parentDir.mkdirs();
+				}
+				try (OutputStream os = new FileOutputStream(file)) {
+					os.write(aiReply.artifacts.get(artifactKey).getBytes());
+				} catch (IOException e) {
+					System.err.println("Error saving file content: " + e.getMessage());
+					throw new IOException("Failed to save file content for key: " + artifactKey, e);
+				}
+			}
+		}
+
+		// 3. Run the command from problemMetadata
+		BuildOutput buildOutput = new BuildOutput();
+		try {
+			String[] command = pm.testCommand.split(" ");
+			ProcessBuilder pb = new ProcessBuilder(command);
+			pb.directory(new File(testPath));
+			pb.redirectErrorStream(true);
+			Process process = pb.start();
+
+			// Pipe the output to a BuildOutput object
+			List<String> outputLines = new ArrayList<>();
+			try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+				String line;
+				while ((line = reader.readLine()) != null) {
+					outputLines.add(line);
+				}
+			}
+
+			// Read the output and populate the BuildOutput object
+			StringBuilder rawOutput = new StringBuilder();
+			for(String line : outputLines) {
+				rawOutput.append(line).append("\n");
+			}
+			buildOutput.output = outputLines;
+
+			// Wait for the process to complete and check the exit code
+			int exitCode = process.waitFor();
+			if (exitCode != 0) {
+				System.err.println("Command failed with exit code: " + exitCode);
+				// You might want to handle this case specifically, e.g., by setting a flag
+				// in the BuildOutput object.
+			}
+		} catch (Exception e) {
+			System.err.println("Error executing command: " + e.getMessage());
+			// Handle execution exception, e.g., by setting an error message in BuildOutput
+			buildOutput.output.add("Error executing command: " + e.getMessage());
+			buildOutput.testsPassed = 0;
+			buildOutput.testsFailed = 1;
+		}
+
+		result.output = buildOutput;
 		applyTestToStateAndGetBonuses(userId, pm, aiReply, time, result);
-		return result;		
+		return result;
 	}
 
 	public SubmitResponse submit(String userId) throws IOException {
@@ -125,7 +219,7 @@ public class ContestantAPI {
 		SubmitResponse result = new SubmitResponse();
 		applySubmitToStateAndGetBonuses(userId, time, result);
 		return result;
-	}	
+	}
 
 	private void applySubmitToStateAndGetBonuses(String userId, long time, SubmitResponse sr) throws IOException {
 		// initial business logic
@@ -162,7 +256,7 @@ public class ContestantAPI {
 		saveProblemState(userId, sr.problemState);
 		savePermanentState(userId, sr.permanentState);
 	}
-	
+
 	private void applyPromptToStateAndGetBonuses(String userId, AIReply aiReply, long time, PromptResponse pr) throws IOException {
 		// initial business logic
 		pr.arenaState = getArenaState(userId);
@@ -193,7 +287,11 @@ public class ContestantAPI {
 		tr.bonuses = new ArrayList<Bonus>();
 		tr.arenaState = getArenaState(userId);
 		tr.problemState = getProblemState(userId);
-		tr.output = pm.tester.performTest(userId, contestId, aiReply);
+
+		// Use MavenOutputReader to parse the build output
+		BuildOutput parsedOutput = new MavenOutputReader().getBuildOutput(null); // Assuming output is directly in tr.output, not from a file
+		tr.output = parsedOutput;
+
 		// update arena state
 		long diff = time - tr.arenaState.timestamp;
 		Bonus bonus = new Bonus();

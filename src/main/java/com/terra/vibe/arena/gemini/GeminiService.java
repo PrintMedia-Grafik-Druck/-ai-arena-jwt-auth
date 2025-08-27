@@ -24,11 +24,6 @@ import javax.ws.rs.core.Response;
  */
 public class GeminiService {
 
-    // --- Configuration Constants ---
-    // !!! IMPORTANT: Replace "YOUR_GCP_PROJECT_ID" with your actual Google Cloud Project ID !!!
-    private static final String PROJECT_ID = "YOUR_GCP_PROJECT_ID"; 
-    private static final String LOCATION = "us-central1"; // Or your preferred region (e.g., "asia-east1")
-    private static final String MODEL_ID = "gemini-2.5-flash-preview-05-20"; // Recommended Gemini Flash model
     private final int maxRetries = 5;
     private final long initialDelayMs = 500;
     private final ObjectMapper objectMapper; // Jackson ObjectMapper for JSON handling
