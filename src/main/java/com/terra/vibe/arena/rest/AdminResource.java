@@ -3,8 +3,8 @@ package com.terra.vibe.arena.rest;
 import com.terra.vibe.arena.api.AdminAPI;
 import com.terra.vibe.arena.pojo.ContestState;
 import com.terra.vibe.arena.pojo.PermanentState;
-import com.terra.vibe.arena.pojo.User; // Keeping this import as it was in your provided code
-import com.terra.vibe.arena.pojo.ProblemMetadata; // Import ProblemMetadata POJO for reference
+import com.terra.vibe.arena.pojo.User;
+import com.terra.vibe.arena.pojo.ProblemMetadata;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -55,11 +55,12 @@ public class AdminResource {
             @QueryParam("startTime") long contestLocalStartTime,
             @QueryParam("length") long contestLength,
             @QueryParam("problemMetadata") String problemMetadata) {
+        System.out.println("Problem metadata from client:" + problemMetadata);
         try {
             adminAPI.newContest(contestId, contestLocalStartTime, contestLength, problemMetadata);
             return Response.ok("Contest " + contestId + " created successfully.").build();
-        } catch (Exception e) { // Changed to catch generic Exception
-            e.printStackTrace(); // Added printStackTrace as in your provided code
+        } catch (Exception e) {
+            e.printStackTrace();
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                            .entity("Server error creating contest: " + e.getMessage())
                            .build();
@@ -79,8 +80,58 @@ public class AdminResource {
             ContestState contestState = adminAPI.getContestState(contestId);
             return Response.ok(contestState).build();
         } catch (IOException e) {
-            return Response.status(Response.Status.NOT_FOUND) // Or INTERNAL_SERVER_ERROR if other I/O issues
+            return Response.status(Response.Status.NOT_FOUND)
                            .entity("Contest state not found or server error: " + e.getMessage())
+                           .build();
+        }
+    }
+
+    /**
+     * Retrieves the source folder contents for a specific contest, based on its ProblemMetadata.
+     * GET /api/admin/contests/{contestId}/srcContents
+     * @param contestId The ID of the contest.
+     * @return A Hashtable mapping file paths to file contents.
+     */
+    @GET
+    @Path("/contests/{contestId}/srcContents")
+    public Response getSrcContents(@PathParam("contestId") String contestId) {
+        try {
+            Hashtable<String, String> srcContents = adminAPI.getSrcFolderContents(contestId);
+            return Response.ok(srcContents).build();
+        } catch (IOException e) {
+            e.printStackTrace();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error retrieving source contents: " + e.getMessage())
+                           .build();
+        }
+    }
+
+    /**
+     * Retrieves the content of a single source file for a contest.
+     * The file path is sent in the request body.
+     * POST /api/admin/contests/{contestId}/srcFile
+     * @param contestId The ID of the contest.
+     * @param filePath The path of the file to retrieve, sent in the request body.
+     * @return The file content as a plain text response.
+     */
+    @POST
+    @Path("/contests/{contestId}/srcFile")
+    @Consumes(MediaType.TEXT_PLAIN)
+    @Produces(MediaType.TEXT_PLAIN) // Indicate that the response is plain text
+    public Response getSrcFileContent(
+            @PathParam("contestId") String contestId,
+            String filePath) {
+        try {
+            String fileContent = adminAPI.getSrcFileContent(contestId, filePath);
+            return Response.ok(fileContent).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.NOT_FOUND)
+                           .entity("File not found: " + filePath)
+                           .build();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error retrieving file content: " + e.getMessage())
                            .build();
         }
     }

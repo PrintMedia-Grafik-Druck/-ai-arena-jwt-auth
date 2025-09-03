@@ -4,24 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard</title>
-    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         body {
             font-family: 'Inter', sans-serif;
-            @apply bg-gray-100 text-gray-900;
+            @apply bg-gray-900 text-gray-100;
         }
         .container {
             @apply max-w-7xl mx-auto p-8;
         }
         .card {
-            @apply bg-white rounded-xl shadow-lg p-6 mb-6;
+            @apply bg-gray-800 rounded-xl shadow-lg p-6 mb-6;
         }
         .input-field {
-            @apply border border-gray-300 rounded-lg p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500;
+            @apply border border-gray-600 rounded-lg p-2 w-full bg-gray-700 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500;
         }
         .btn {
             @apply bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out shadow-md;
@@ -51,7 +48,8 @@
             align-items: center;
         }
         .modal-content {
-            background-color: #fefefe;
+            background-color: #1f2937; /* Gray-800 */
+            color: #d1d5db; /* Gray-300 */
             margin: auto;
             padding: 20px;
             border-radius: 0.75rem;
@@ -67,17 +65,17 @@
             font-size: 28px;
             font-weight: bold;
             cursor: pointer;
-            color: #aaa;
+            color: #6b7280; /* Gray-500 */
         }
         .close-button:hover,
         .close-button:focus {
-            color: #000;
+            color: #9ca3af; /* Gray-400 */
             text-decoration: none;
             cursor: pointer;
         }
     </style>
 </head>
-<body class="bg-gray-100 font-sans antialiased">
+<body class="bg-gray-900 font-sans antialiased">
 
     <!-- Modal for alerts -->
     <div id="alertModal" class="modal">
@@ -91,39 +89,53 @@
     </div>
 
     <div class="container">
-        <h1 class="text-4xl font-bold text-center text-blue-700 mb-10">Admin Dashboard</h1>
+        <h1 class="text-4xl font-bold text-center text-blue-400 mb-10">Admin Dashboard</h1>
+
+        <!-- Problem Source Directory Section -->
+        <div class="card">
+            <h2 class="text-2xl font-semibold mb-4 text-blue-400">Problem Source Directory</h2>
+            <p class="mt-2 text-sm text-gray-400 mb-4">This directory will be used to load problem data for the contest.</p>
+            <div class="mt-1 flex rounded-md shadow-sm">
+                <input
+                    type="text"
+                    id="sourceDirInput"
+                    name="sourceDirInput"
+                    class="block w-full flex-1 rounded-md bg-gray-700 text-gray-100 border-gray-600 focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3"
+                    value="C:\Users\adamm\apache-tomcat-9.0.99-windows-x64\apache-tomcat-9.0.99\bin\lambda-warmer-project"
+                    readonly
+                />
+            </div>
+        </div>
 
         <!-- Contest Management -->
         <div class="card">
-            <h2 class="text-2xl font-semibold text-blue-600 mb-4 flex items-center gap-2">
-                <i data-lucide="award" class="w-6 h-6"></i> Contest Management
-            </h2>
+            <h2 class="text-2xl font-semibold text-blue-400 mb-4">Contest Management</h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                    <label for="adminContestId" class="block text-sm font-medium text-gray-700 mb-1">Contest ID:</label>
+                    <label for="adminContestId" class="block text-sm font-medium text-gray-400 mb-1">Contest ID:</label>
                     <input type="text" id="adminContestId" value="myContest" class="input-field mb-4">
                 </div>
                 <div>
-                    <label for="contestStartTime" class="block text-sm font-medium text-gray-700 mb-1">Start Time (ms from epoch):</label>
+                    <label for="contestStartTime" class="block text-sm font-medium text-gray-400 mb-1">Start Time (ms from epoch):</label>
                     <input type="number" id="contestStartTime" value="" class="input-field mb-4">
                     <p class="text-xs text-gray-500 mt-1">Leave empty for 1 min from now</p>
                 </div>
                 <div>
-                    <label for="contestLength" class="block text-sm font-medium text-gray-700 mb-1">Length (ms):</label>
+                    <label for="contestLength" class="block text-sm font-medium text-gray-400 mb-1">Length (ms):</label>
                     <input type="number" id="contestLength" value="3600000" class="input-field mb-4"> <!-- 1 hour -->
                 </div>
                 <div>
-                    <label for="problemMetadata" class="block text-sm font-medium text-gray-700 mb-1">Problem Metadata (JSON string):</label>
-                    <textarea id="problemMetadata" class="input-field h-24 resize-y bg-gray-700 text-white">{
-    "srcFolder": "projects",
-    "problemName": "AWS Lambda Management Challenge",
-    "problemStatement": "\n# AWS Lambda Management Challenge\n\n## Problem Description\n\nYour task is to write a Java class, `LambdaManager.java`, that interacts with the AWS Lambda API to perform specific management operations. This challenge focuses on creating, updating, and deleting Lambda functions, as well as managing their permissions.\n\nThe `LambdaManager` class will need to provide methods for the following functionalities:\n\n1.  **Create Lambda Function**: A method that takes parameters such as function name, runtime, handler, and an S3 bucket/key for the deployment package. It should return the ARN of the created function.\n2.  **Update Lambda Function Code**: A method that updates the code of an existing Lambda function, specified by its name, using a new deployment package from S3.\n3.  **Update Lambda Function Configuration**: A method to update configuration details like memory, timeout, or environment variables for an existing Lambda function.\n4.  **Delete Lambda Function**: A method that removes a Lambda function given its name.\n5.  **Add Permission to Lambda Function**: A method to add a resource-based policy to a Lambda function, allowing a specified AWS service (e.g., S3, SNS) to invoke it.\n6.  **Remove Permission from Lambda Function**: A method to remove a previously added permission statement from a Lambda function.\n\n## Constraints\n\n* You must use the AWS SDK for Java.\n* Assume appropriate IAM roles and permissions are configured for your application to interact with Lambda.\n* Error handling should be robust, catching AWS-specific exceptions and providing informative messages.\n* The deployment package will always be provided via an S3 bucket and key.\n\n## Deliverables\n\nYou will submit the `LambdaManager.java` file. The solution should be self-contained within this single file.\n",
-    "targetPaths": {
-        "LambdaManager.java": "src/main/java/com/example/lambda"
-    },
-    "testCommand": "mvn clean package",
-    "tester": null
-}</textarea>
+                    <label for="problemMetadata" class="block text-sm font-medium text-gray-400 mb-1">Problem Metadata (JSON string):</label>
+                    <textarea id="problemMetadata" class="input-field h-24 resize-y">					{
+					    "srcFolder": "C:/Users/adamm/apache-tomcat-9.0.99-windows-x64/apache-tomcat-9.0.99/bin/lambda-warmer-project",
+					    "problemName": "AWS Lambda Management Challenge",
+					    "problemStatement": "\n# AWS Lambda Management Challenge\n\n## Problem Description\n\nYour task is to write a Java class, `LambdaManager.java`, that interacts with the AWS Lambda API to perform specific management operations. This challenge focuses on creating, updating, and deleting Lambda functions, as well as managing their permissions.\n\nThe `LambdaManager` class will need to provide methods for the following functionalities:\n\n1.  **Create Lambda Function**: A method that takes parameters such as function name, runtime, handler, and an S3 bucket/key for the deployment package. It should return the ARN of the created function.\n2.  **Update Lambda Function Code**: A method that updates the code of an existing Lambda function, specified by its name, using a new deployment package from S3.\n3.  **Update Lambda Function Configuration**: A method to update configuration details like memory, timeout, or environment variables for an existing Lambda function.\n4.  **Delete Lambda Function**: A method that removes a Lambda function given its name.\n5.  **Add Permission to Lambda Function**: A method to add a resource-based policy to a Lambda function, allowing a specified AWS service (e.g., S3, SNS) to invoke it.\n6.  **Remove Permission from Lambda Function**: A method to remove a previously added permission statement from a Lambda function.\n\n## Constraints\n\n* You must use the AWS SDK for Java.\n* Assume appropriate IAM roles and permissions are configured for your application to interact with Lambda.\n* Error handling should be robust, catching AWS-specific exceptions and providing informative messages.\n* The deployment package will always be provided via an S3 bucket and key.\n\n## Deliverables\n\nYou will submit the `LambdaManager.java` file. The solution should be self-contained within this single file.\n",
+					    "targetPaths": {
+					        "LambdaManager.java": "src/main/java/com/example/lambda"
+					    },
+					    "testCommand": "c:/Users/adamm/apache-maven-3.9.9-bin/apache-maven-3.9.9/bin/mvn.cmd clean package",
+					    "tester": null
+					}</textarea>
                 </div>
             </div>
             <div class="mt-6 flex justify-center">
@@ -131,7 +143,7 @@
             </div>
         </div>
 
-        <div class="card bg-gray-800 border border-gray-700 mt-8">
+        <div class="card mt-8">
             <h2 class="text-2xl font-semibold mb-4 text-blue-400">Contest State & Permanent Records</h2>
             <div class="flex justify-between space-x-4">
                 <button id="getContestStateBtn" class="btn flex-1">Get Contest State</button>
@@ -147,7 +159,7 @@
     </div>
 
     <script>
-        // API Base URL - *** IMPORTANT: Replace with your actual backend API URL ***
+        // API Base URL
         const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
 
         // --- DOM Elements ---
@@ -160,6 +172,7 @@
         const getPermanentStatesBtn = document.getElementById('getPermanentStatesBtn');
         const contestStateOutput = document.getElementById('contestStateOutput');
         const permanentStatesOutput = document.getElementById('permanentStatesOutput');
+        const sourceDirInput = document.getElementById('sourceDirInput'); // Added for the new input
 
         // --- Utility Functions ---
         function showAlert(message) {
@@ -245,7 +258,6 @@
         // --- Event Listeners ---
         document.addEventListener('DOMContentLoaded', () => {
             initializeDefaultInputValues();
-            lucide.createIcons(); // Render Lucide icons
         });
 
         // Admin Button Event Listeners
@@ -253,16 +265,18 @@
             const contestId = adminContestIdInput.value;
             let startTime = contestStartTimeInput.value;
             const length = contestLengthInput.value;
-            const problemMetadata = problemMetadataInput.value; // This is now the full JSON string from the textarea
+            let problemMetadata = problemMetadataInput.value;
+			console.log(`source folder should be ${sourceDirInput.value}`);
+			problemMetadata.srcFolder = sourceDirInput.value;
 
             if (!startTime) {
                 startTime = (Date.now() + 60000).toString();
                 contestStartTimeInput.value = startTime;
             }
-            // Construct the URL with problemMetadata as a URL-encoded query parameter
             const url = `admin/contests/${contestId}/new?startTime=${startTime}&length=${length}&problemMetadata=${encodeURIComponent(problemMetadata)}`;
-            try {
-                const responseText = await callApi('POST', url, null); // Body is null as problemMetadata is in URL
+            console.log(`Creating contest with url ${url}`);
+			try {
+                const responseText = await callApi('POST', url, null);
                 showAlert(responseText); 
             } catch (error) {
                 // Error handled by callApi's showAlert

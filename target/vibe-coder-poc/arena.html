@@ -137,6 +137,30 @@
         .btn-red {
             @apply bg-red-600 hover:bg-red-700;
         }
+		/* Custom styles for the modal overlay and content */
+		.modal-overlay {
+		    position: fixed;
+		    top: 0;
+		    left: 0;
+		    width: 100%;
+		    height: 100%;
+		    background-color: rgba(0, 0, 0, 0.7);
+		    display: flex;
+		    justify-content: center;
+		    align-items: center;
+		    z-index: 1000;
+		}
+		.modal-content {
+		    width: 90%;
+		    max-width: 800px;
+		    max-height: 90%;
+		    display: flex;
+		    flex-direction: column;
+		}
+		.file-content-container {
+		    flex-grow: 1;
+		    overflow-y: auto;
+		}
 
     </style>
 </head>
@@ -152,6 +176,24 @@
             </div>
         </div>
     </div>
+
+	<!-- The Modal Window HTML -->
+	<div id="fileModal" class="modal-overlay hidden">
+	    <div class="modal-content bg-gray-800 rounded-lg shadow-2xl overflow-hidden">
+	        <!-- Modal Header -->
+	        <div class="flex justify-between items-center p-4 border-b border-gray-700">
+	            <h2 id="modalTitle" class="text-lg font-semibold text-gray-200"></h2>
+	            <button id="closeModalBtn" class="text-gray-400 hover:text-white">
+	                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+	            </button>
+	        </div>
+	        <!-- Modal Body with file content -->
+	        <div class="file-content-container p-4">
+	            <pre id="modalContent" class="text-gray-300 font-mono text-sm leading-relaxed"></pre>
+	        </div>
+	    </div>
+	</div>
+
 
     <!-- Top Navigation Bar -->
     <nav id="main-nav" class="flex-shrink-0 flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800">
@@ -1015,54 +1057,162 @@
             editorContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono">${content}</pre>`;
         };
         
-        /**
-         * Updates the problem/structure content in the left sidebar.
-         */
-        const renderSidebarContent = () => {
-            if (!sidebarContent || !problemTabBtn || !structureTabBtn) return; 
+		/**
+		         * A helper function to get the correct Lucide icon for a given file name.
+		         */
+		        const getFileIcon = (filename) => {
+		            const extension = filename.split('.').pop();
+		            switch (extension) {
+		                case 'js':
+		                case 'jsx':
+		                case 'ts':
+		                case 'tsx':
+		                    return 'file-code';
+		                case 'css':
+		                case 'scss':
+		                case 'less':
+		                    return 'file-css';
+		                case 'html':
+		                case 'htm':
+		                    return 'file-html';
+		                case 'json':
+		                    return 'file-json';
+		                case 'md':
+		                    return 'file-text';
+		                case 'java':
+		                case 'py':
+		                case 'cpp':
+		                case 'c':
+		                    return 'file-code';
+		                default:
+		                    return 'file';
+		            }
+		        };
 
-            const defaultProblemDescription = `
-# Vibe Coding Challenge
-### **Challenge Description**
-Your task is to create a dynamic web application that displays a real-time clock and a motivational quote. The quote should be fetched from an external API.
+				/**
+				 * Recursively generates HTML for a file tree from a nested object.
+				 * The parentPath parameter is necessary to build the full file path.
+				 */
+				const generateFileTreeHtml = (structure, parentPath = '') => {
+				    if (!structure) {
+				        return '';
+				    }
+				    let html = '<ul class="space-y-2">';
+				    for (const name in structure) {
+				        if (structure.hasOwnProperty(name)) {
+				            const item = structure[name];
+				            const isFolder = typeof item === 'object' && !item.content;
+				            const icon = isFolder ? 'folder' : getFileIcon(name);
+				            const iconColor = isFolder ? 'text-blue-400' : (icon === 'file-code' ? 'text-yellow-400' : 'text-gray-400');
+				            const filePath = parentPath ? `${parentPath}/${name}` : name;
 
-### **Project Structure**
-- \`index.html\`: Main HTML file.
-- \`style.css\`: Custom styling for the app.
-- \`script.js\`: Core logic for fetching the quote and updating the clock.
+				            if (!isFolder) {
+				                html += `
+				                    <li class="flex items-center gap-2 cursor-pointer hover:text-white transition-colors duration-200" data-filepath="${filePath}">
+				                        <i data-lucide="${icon}" class="w-4 h-4 ${iconColor}"></i>
+				                        <span>${name}</span>
+				                    </li>
+				                `;
+				            } else {
+				                html += `
+				                    <li class="flex items-center gap-2 text-gray-400">
+				                        <i data-lucide="${icon}" class="w-4 h-4 ${iconColor}"></i>
+				                        <span>${name}</span>
+				                    </li>
+				                `;
+				                html += `<ul class="ml-4 space-y-2">${generateFileTreeHtml(item, filePath)}</ul>`;
+				            }
+				        }
+				    }
+				    html += '</ul>';
+				    return html;
+				};
 
-**Hints:**
-- Use the \`fetch\` API to get data from a public quote API.
-- Update the clock using \`setInterval\`.
-`;
-            if (state.activeLeftTab === 'problem') {
-                sidebarContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono p-4">${
-                    state.problemMetadata && state.problemMetadata.problemStatement && state.problemMetadata.problemStatement.trim() !== ''
-                    ? state.problemMetadata.problemStatement 
-                    : defaultProblemDescription
-                }</pre>`;
-            } else {
-                sidebarContent.innerHTML = `
-<ul class="space-y-2 p-4 text-sm">
-    <li class="flex items-center gap-2"><i data-lucide="folder" class="w-4 h-4 text-blue-400"></i><span>src</span></li>
-    <ul class="ml-4 space-y-2">
-        <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-4 h-4 text-yellow-400"></i><span>App.js</span></li>
-        <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-4 h-4 text-yellow-400"></i><span>index.js</span></li>
-    </ul>
-    <li class="flex items-center gap-2"><i data-lucide="folder" class="w-4 h-4 text-blue-400"></i><span>public</span></li>
-    <ul class="ml-4 space-y-2">
-        <li class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i><span>index.html</span></li>
-        <li class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i><span>manifest.json</span></li>
-    </ul>
-    <li class="flex items-center gap-2"><i data-lucide="file-code" class="w-4 h-4 text-green-400"></i><span>package.json</span></li>
-    <li class="flex items-center gap-2"><i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i><span>README.md</span></li>
-</ul>
-`;
-            }
-            lucide.createIcons();
-        };
 
-        /**
+				// --- Modal & API Call Logic ---
+				const fileTreeContainer = document.getElementById('sidebar-content');
+				const fileModal = document.getElementById('fileModal');
+				const modalTitle = document.getElementById('modalTitle');
+				const modalContent = document.getElementById('modalContent');
+				const closeModalBtn = document.getElementById('closeModalBtn');
+
+				// Function to show the modal with a loading message
+				const showLoadingModal = (title) => {
+				    modalTitle.textContent = title;
+				    modalContent.textContent = "Loading file content...";
+				    fileModal.classList.remove('hidden');
+				};
+
+				// Function to update the modal with downloaded content
+				const updateModalWithContent = (content) => {
+				    modalContent.textContent = content;
+				    lucide.createIcons();
+				};
+
+				// Event listener for double-clicking on a file
+				fileTreeContainer.addEventListener('dblclick', async (event) => {
+					console.log("File double-clicked");
+				    const targetElement = event.target.closest('li[data-filepath]');
+				    if (targetElement) {
+						console.log("target element found");
+				        const filePath = targetElement.dataset.filepath;
+						console.log(filePath)
+				        showLoadingModal(filePath);
+
+						const url = `admin/contests/${contestId}/srcFile`;
+						try {
+				            const fileContents = await callAPI('POST', url, filePath);
+				            updateModalWithContent(fileContents);
+				        } catch (error) {
+				            updateModalWithContent(`Error: ${error.message}`);
+				        }
+				    }
+				});
+
+				// Event listener to close the modal
+				closeModalBtn.addEventListener('click', () => {
+				    fileModal.classList.add('hidden');
+				});
+		        
+		        /**
+		         * Updates the problem/structure content in the left sidebar.
+		         */
+		        const renderSidebarContent = () => {
+		            if (!sidebarContent || !problemTabBtn || !structureTabBtn) return; 
+
+		            const defaultProblemDescription = `
+		# Vibe Coding Challenge
+		### **Challenge Description**
+		Your task is to create a dynamic web application that displays a real-time clock and a motivational quote. The quote should be fetched from an external API.
+
+		### **Project Structure**
+		- \`index.html\`: Main HTML file.
+		- \`style.css\`: Custom styling for the app.
+		- \`script.js\`: Core logic for fetching the quote and updating the clock.
+
+		**Hints:**
+		- Use the \`fetch\` API to get data from a public quote API.
+		- Update the clock using \`setInterval\`.
+		`;
+		            if (state.activeLeftTab === 'problem') {
+		                sidebarContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono p-4">${
+		                    state.problemMetadata && state.problemMetadata.problemStatement && state.problemMetadata.problemStatement.trim() !== ''
+		                    ? state.problemMetadata.problemStatement 
+		                    : defaultProblemDescription
+		                }</pre>`;
+		            } else {
+		                // Check if projectStructure exists and is not empty
+		                if (state.projectStructure && Object.keys(state.projectStructure).length > 0) {
+		                    sidebarContent.innerHTML = generateFileTreeHtml(state.projectStructure);
+		                } else {
+		                    sidebarContent.innerHTML = `<p class="p-4 text-center text-gray-500">Project structure not available.</p>`;
+		                }
+		            }
+		            lucide.createIcons();
+		        };
+
+
+		/**
          * Sets the classes for the buttons based on the current step.
          */
         const updateButtonLayout = () => {
@@ -1143,138 +1293,179 @@ Your task is to create a dynamic web application that displays a real-time clock
 
 
         // --- Initializations and Event Listeners ---
-        document.addEventListener('DOMContentLoaded', () => {
-            body = document.body;
-            sidebarContainer = document.getElementById('sidebar-container');
-            sidebarContent = document.getElementById('sidebar-content');
-            openSidebarBtn = document.getElementById('open-sidebar-btn');
-            closeSidebarBtn = document.getElementById('close-sidebar-btn');
-            themeToggleBtn = document.getElementById('theme-toggle-btn');
-            problemTabBtn = document.getElementById('problem-tab');
-            structureTabBtn = document.getElementById('structure-tab');
-            promptInput = document.getElementById('prompt-input');
-            // Corrected document.getElementById() calls
-            generateBtn = document.getElementById('generate-btn');
-            generateIcon = document.getElementById('generate-icon');
-            generateText = document.getElementById('generate-text');
-            testBtn = document.getElementById('test-btn');
-            submitBtn = document.getElementById('submit-btn');
-            outputTabsContainer = document.getElementById('output-tabs-container');
-            editorContent = document.getElementById('editor-content');
-            bonusBarsContainer = document.getElementById('bonus-bars');
-            scoreWidget = document.getElementById('score-widget');
-            buildLogElement = document.getElementById('build-log');
-            loadingIndicator = document.getElementById('loading-indicator');
-            navDashboardBtn = document.getElementById('nav-dashboard-btn');
-            navRegisterBtn = document.getElementById('nav-register-btn');
-            dashboardPage = document.getElementById('dashboard-page');
-            registerPage = document.getElementById('register-page');
-            registerContestIdInput = document.getElementById('registerContestId');
-            registerUserIdInput = document.getElementById('registerUserId');
-            // Corrected document.getElementById() call
-            registerUserBtn = document.getElementById('registerUserBtn');
-            promptTextarea = document.getElementById('prompt-input'); 
-            aiReplyTextarea = document.getElementById('ai-reply-textarea'); 
-            promptResponseOutput = document.getElementById('promptResponseOutput');
-            testResponseOutput = document.getElementById('testResponseOutput');
-            submitResponseOutput = document.getElementById('submitResponseOutput');
-            headerUserDisplay = document.getElementById('header-user-display');
+		/**
+		         * Fetches the project structure for the current contest and updates the state.
+		         * @param {string} contestId The ID of the contest.
+		         */
+		        const fetchProjectStructure = async (contestId) => {
+		            if (!contestId) {
+		                console.error("No Contest ID provided for fetching project structure.");
+		                return;
+		            }
+
+		            const url = `admin/contests/${contestId}/srcContents`;
+		            try {
+		                // The API returns a flat map of file paths to content. We just need the keys.
+		                const data = await callApi('GET', url);
+		                const flatPaths = Object.keys(data);
+
+		                // Transform the flat paths into a nested tree structure for rendering
+		                const tree = {};
+		                flatPaths.forEach(path => {
+		                    let currentLevel = tree;
+		                    path.split('/').forEach(part => {
+		                        if (!currentLevel[part]) {
+		                            currentLevel[part] = {};
+		                        }
+		                        currentLevel = currentLevel[part];
+		                    });
+		                });
+		                
+		                state.projectStructure = tree;
+		                renderUI(); // Re-render the UI to display the new project structure
+		            } catch (error) {
+		                console.error("Failed to fetch project structure:", error);
+		                state.projectStructure = null; // Clear structure on error
+		                renderUI();
+		            }
+		        };
+
+		        // --- Event Listeners ---
+		        document.addEventListener('DOMContentLoaded', () => {
+		            body = document.body;
+		            sidebarContainer = document.getElementById('sidebar-container');
+		            sidebarContent = document.getElementById('sidebar-content');
+		            openSidebarBtn = document.getElementById('open-sidebar-btn');
+		            closeSidebarBtn = document.getElementById('close-sidebar-btn');
+		            themeToggleBtn = document.getElementById('theme-toggle-btn');
+		            problemTabBtn = document.getElementById('problem-tab');
+		            structureTabBtn = document.getElementById('structure-tab');
+		            promptInput = document.getElementById('prompt-input');
+		            // Corrected document.getElementById() calls
+		            generateBtn = document.getElementById('generate-btn');
+		            generateIcon = document.getElementById('generate-icon');
+		            generateText = document.getElementById('generate-text');
+		            testBtn = document.getElementById('test-btn');
+		            submitBtn = document.getElementById('submit-btn');
+		            outputTabsContainer = document.getElementById('output-tabs-container');
+		            editorContent = document.getElementById('editor-content');
+		            bonusBarsContainer = document.getElementById('bonus-bars');
+		            scoreWidget = document.getElementById('score-widget');
+		            buildLogElement = document.getElementById('build-log');
+		            loadingIndicator = document.getElementById('loading-indicator');
+		            navDashboardBtn = document.getElementById('nav-dashboard-btn');
+		            navRegisterBtn = document.getElementById('nav-register-btn');
+		            dashboardPage = document.getElementById('dashboard-page');
+		            registerPage = document.getElementById('register-page');
+		            registerContestIdInput = document.getElementById('registerContestId');
+		            registerUserIdInput = document.getElementById('registerUserId');
+		            // Corrected document.getElementById() call
+		            registerUserBtn = document.getElementById('registerUserBtn');
+		            promptTextarea = document.getElementById('prompt-input'); 
+		            aiReplyTextarea = document.getElementById('ai-reply-textarea'); 
+		            promptResponseOutput = document.getElementById('promptResponseOutput');
+		            testResponseOutput = document.getElementById('testResponseOutput');
+		            submitResponseOutput = document.getElementById('submitResponseOutput');
+		            headerUserDisplay = document.getElementById('header-user-display');
 
 
-            initializeDefaultInputValues();
-            showPage('register'); 
-            lucide.createIcons(); 
-            
-            navDashboardBtn.addEventListener('click', () => showPage('dashboard'));
-            navRegisterBtn.addEventListener('click', () => showPage('register'));
+		            initializeDefaultInputValues();
+		            showPage('register'); 
+		            lucide.createIcons(); 
+		            
+		            navDashboardBtn.addEventListener('click', () => showPage('dashboard'));
+		            navRegisterBtn.addEventListener('click', () => showPage('register'));
 
-            openSidebarBtn.addEventListener('click', () => {
-                state.isSidebarOpen = true;
-                renderUI();
-            });
-            closeSidebarBtn.addEventListener('click', () => {
-                state.isSidebarOpen = false;
-                renderUI();
-            });
+		            openSidebarBtn.addEventListener('click', () => {
+		                state.isSidebarOpen = true;
+		                renderUI();
+		            });
+		            closeSidebarBtn.addEventListener('click', () => {
+		                state.isSidebarOpen = false;
+		                renderUI();
+		            });
 
-            themeToggleBtn.addEventListener('click', () => {
-                state.theme = state.theme === 'dark' ? 'light' : 'dark';
-                renderUI();
-            });
+		            themeToggleBtn.addEventListener('click', () => {
+		                state.theme = state.theme === 'dark' ? 'light' : 'dark';
+		                renderUI();
+		            });
 
-            problemTabBtn.addEventListener('click', () => {
-                state.activeLeftTab = 'problem';
-                renderUI();
-            });
-            structureTabBtn.addEventListener('click', () => {
-                state.activeLeftTab = 'structure';
-                renderUI();
-            });
-            
-            outputTabsContainer.addEventListener('click', (event) => {
-                const button = event.target.closest('button');
-                if (button) {
-                    const fileName = button.dataset.fileName;
-                    if (fileName) {
-                        state.activeTab = fileName;
-                        renderUI();
-                    }
-                }
-            });
+		            problemTabBtn.addEventListener('click', () => {
+		                state.activeLeftTab = 'problem';
+		                renderUI();
+		            });
+		            structureTabBtn.addEventListener('click', () => {
+		                state.activeLeftTab = 'structure';
+		                renderUI();
+		            });
+		            
+		            outputTabsContainer.addEventListener('click', (event) => {
+		                const button = event.target.closest('button');
+		                if (button) {
+		                    const fileName = button.dataset.fileName;
+		                    if (fileName) {
+		                        state.activeTab = fileName;
+		                        renderUI();
+		                    }
+		                }
+		            });
 
-            registerUserBtn.addEventListener('click', async () => {
-                const contestId = registerContestIdInput.value;
-                const userId = registerUserIdInput.value;
-                const url = `admin/contests/${contestId}/users/${userId}/register`;
-                try {
-                    const responseText = await callApi('POST', url, null); 
-                    showAlert(responseText); 
-                    state.isUserRegistered = true;
-                    state.registeredUserId = userId;
-                    state.contestId = contestId; 
-                    state.userId = userId; // Ensure state.userId is also updated
-                    showPage('dashboard'); 
-                    await loadAllContestantStates(); // Await this to ensure problemMetadata and arenaState are loaded
+		            registerUserBtn.addEventListener('click', async () => {
+		                const contestId = registerContestIdInput.value;
+		                const userId = registerUserIdInput.value;
+		                const url = `admin/contests/${contestId}/users/${userId}/register`;
+		                try {
+		                    const responseText = await callApi('POST', url, null); 
+		                    showAlert(responseText); 
+		                    state.isUserRegistered = true;
+		                    state.registeredUserId = userId;
+		                    state.contestId = contestId; 
+		                    state.userId = userId; // Ensure state.userId is also updated
+		                    showPage('dashboard'); 
+		                    await loadAllContestantStates(); // Await this to ensure problemMetadata and arenaState are loaded
+		                    await fetchProjectStructure(contestId); // Call the new function to fetch the project structure
 
-                    // After problemMetadata is loaded, initialize geminiOutput with empty target files
-                    if (state.problemMetadata && state.problemMetadata.targetPaths) {
-                        state.geminiOutput = {}; // Clear previous (mock) artifacts
-                        let firstTargetPath = null;
-                        for (const fileName in state.problemMetadata.targetPaths) {
-                            state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
-                            if (firstTargetPath === null) {
-                                firstTargetPath = fileName;
-                            }
-                        }
-                        if (!state.activeTab && firstTargetPath) {
-                            state.activeTab = firstTargetPath;
-                        }
-                    }
-                    renderUI(); // Render after full state initialization
-                    
-                    // Start the visual countdown timer for the contest if not already running
-                    // This interval now runs continuously for all dynamic UI updates
-                    if (!state.countdownIntervalId) {
-                        state.countdownIntervalId = setInterval(renderUI, 1000); 
-                    }
+		                    // After problemMetadata is loaded, initialize geminiOutput with empty target files
+		                    if (state.problemMetadata && state.problemMetadata.targetPaths) {
+		                        state.geminiOutput = {}; // Clear previous (mock) artifacts
+		                        let firstTargetPath = null;
+		                        for (const fileName in state.problemMetadata.targetPaths) {
+		                            state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
+		                            if (firstTargetPath === null) {
+		                                firstTargetPath = fileName;
+		                            }
+		                        }
+		                        if (!state.activeTab && firstTargetPath) {
+		                            state.activeTab = firstTargetPath;
+		                        }
+		                    }
+		                    renderUI(); // Render after full state initialization
+		                    
+		                    // Start the visual countdown timer for the contest if not already running
+		                    // This interval now runs continuously for all dynamic UI updates
+		                    if (!state.countdownIntervalId) {
+		                        state.countdownIntervalId = setInterval(renderUI, 1000); 
+		                    }
 
-                } catch (error) {
-                    state.isUserRegistered = false; 
-                    state.registeredUserId = null;
-                    // Ensure intervals are cleared if registration fails
-                    if (state.countdownIntervalId) clearInterval(state.countdownIntervalId);
-                    state.countdownIntervalId = null;
-                    renderUI(); 
-                }
-            });
+		                } catch (error) {
+		                    state.isUserRegistered = false; 
+		                    state.registeredUserId = null;
+		                    // Ensure intervals are cleared if registration fails
+		                    if (state.countdownIntervalId) clearInterval(state.countdownIntervalId);
+		                    state.countdownIntervalId = null;
+		                    renderUI(); 
+		                }
+		            });
 
-            generateBtn.addEventListener('click', generateCode);
-            testBtn.addEventListener('click', testCode);
-            submitBtn.addEventListener('click', submitScore);
+		            generateBtn.addEventListener('click', generateCode);
+		            testBtn.addEventListener('click', testCode);
+		            submitBtn.addEventListener('click', submitScore);
 
-            registerContestIdInput.addEventListener('change', () => { state.contestId = registerContestIdInput.value; });
-            registerUserIdInput.addEventListener('change', () => { state.userId = registerUserIdInput.value; });
-        });
-    </script>
+		            registerContestIdInput.addEventListener('change', () => { state.contestId = registerContestIdInput.value; });
+		            registerUserIdInput.addEventListener('change', () => { state.userId = registerUserIdInput.value; });
+		        });
+
+
+	//	This code adds the `fetchProjectStructure` function and calls it from within the `registerUserBtn`'s event listener. This ensures the project tree is loaded as soon as a user successfully registers for a contest.    </script>
 </body>
 </html>

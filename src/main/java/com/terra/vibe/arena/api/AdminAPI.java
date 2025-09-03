@@ -1,10 +1,15 @@
 package com.terra.vibe.arena.api;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,21 +25,21 @@ import com.terra.vibe.arena.pojo.User;
 public class AdminAPI {
 
 	public final static int ADVANCE_NOTICE_MILLIS = 60000;
-	
+
 	private String root = "C:/Users/adamm/arena";
 	private ObjectMapper objectMapper;
 	public static Map<String, ContestantAPI> contestantAPIs = new HashMap<>();
-	
+
 	public AdminAPI() {
     	objectMapper = new ObjectMapper();
         objectMapper.setSerializationInclusion(Include.NON_NULL);
-        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);		
+        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
 	}
-	
+
 	public void setRoot(String root) {
 		this.root = root;
 	}
-	
+
 	public void newContest(String contestId, long contestLocalStartTime, long contestLength, String problemMetadata) throws IOException {
 		long startTime = contestLocalStartTime;
 		if (startTime <= 0) {
@@ -50,7 +55,9 @@ public class AdminAPI {
 		cs.endTimeMillis = cs.startTimeMillis + contestLength;
 		cs.registeredUsers = new ArrayList<>();
 		System.out.println("Problem Metadata: " + problemMetadata);
+		
 		cs.problemMetadata = objectMapper.readValue(problemMetadata, ProblemMetadata.class);
+		System.out.println("Setting srcFolder to '" + cs.problemMetadata.srcFolder + "'");
 		p.cp.saveContestState(cs);
 		ArenaState config = new ArenaState();
 		config.cAccuracyBonus = 50;
@@ -60,13 +67,84 @@ public class AdminAPI {
 		ContestantAPI ca = new ContestantAPI(this, folder, contestId, config);
 		contestantAPIs.put(contestId, ca);
 	}
-	
+
 	public ContestState getContestState(String contestId) throws IOException {
 		String folder = root + "/contests/" + contestId;
 		Persistence p = Persistence.getInstance(folder);
 		return p.cp.loadContestState();
 	}
 	
+    /**
+     * Retrieves the contents of the source folder for a given contest.
+     * The method finds the `srcFolder` from the contest's `ProblemMetadata`
+     * and reads all files within that directory.
+     *
+     * @param contestId The ID of the contest.
+     * @return A Hashtable mapping file paths relative to the `srcFolder` to their contents.
+     * @throws IOException If the contest, problem metadata, or source folder cannot be found.
+     */
+	public Hashtable<String, String> getSrcFolderContents(String contestId) throws IOException {
+		ContestState contestState = getContestState(contestId);
+		if (contestState == null || contestState.problemMetadata == null || contestState.problemMetadata.srcFolder == null) {
+			throw new IOException("Problem metadata or source folder not found for contest: " + contestId);
+		}
+
+		String srcFolder = contestState.problemMetadata.srcFolder;
+		Path folderPath = Paths.get(srcFolder);
+
+		if (!Files.exists(folderPath) || !Files.isDirectory(folderPath)) {
+			throw new IOException("Source folder does not exist or is not a directory: " + folderPath);
+		}
+
+		Hashtable<String, String> fileContents = new Hashtable<>();
+		try (Stream<Path> paths = Files.walk(folderPath)) {
+			paths.filter(Files::isRegularFile)
+					.forEach(filePath -> {
+						try {
+							String content = Files.readString(filePath);
+							String relativePath = folderPath.relativize(filePath).toString().replace("\\", "/");
+							fileContents.put(relativePath, content);
+						} catch (IOException e) {
+							System.err.println("Failed to read file: " + filePath);
+							// Do not re-throw here, just log and continue to process other files
+						}
+					});
+		}
+		return fileContents;
+	}
+
+	/**
+     * Reads the content of a single file given a contest ID and a relative file path.
+     * This method is a companion to `getSrcFolderContents` and handles single file retrieval.
+     *
+     * @param contestId The ID of the contest.
+     * @param filePath The relative path to the file within the contest's source folder.
+     * @return The content of the file as a String.
+     * @throws IOException If the file does not exist, or if the `srcFolder` is not found in the contest metadata.
+     */
+    public String getSrcFileContent(String contestId, String filePath) throws IOException {
+        ContestState contestState = getContestState(contestId);
+        if (contestState == null || contestState.problemMetadata == null || contestState.problemMetadata.srcFolder == null) {
+            throw new IOException("Problem metadata or source folder not found for contest: " + contestId);
+        }
+
+        String srcFolder = contestState.problemMetadata.srcFolder;
+        Path folderPath = Paths.get(srcFolder);
+        
+        // Security check to prevent directory traversal attacks
+        Path fullPath = folderPath.resolve(filePath).normalize();
+        if (!fullPath.startsWith(folderPath)) {
+            throw new IOException("Attempted directory traversal detected. The requested file is outside the source directory.");
+        }
+
+        // Check if the path points to a file that exists
+        if (!Files.exists(fullPath) || !Files.isRegularFile(fullPath)) {
+            throw new IOException("File not found or is not a regular file: " + fullPath);
+        }
+
+        return Files.readString(fullPath);
+    }
+    
 	public void registerUser(String contestId, String userId) throws IOException {
 		String folder = root + "/contests/" + contestId;
 		Persistence p = Persistence.getInstance(folder);
@@ -89,7 +167,7 @@ public class AdminAPI {
 			throw new IllegalStateException("Cannot register after contest starts");
 		}
 	}
-	
+
 	public Hashtable<String, PermanentState> getPermanentStates(String contestId) throws IOException {
 		String folder = root + "/contests/" + contestId;
 		Persistence p = Persistence.getInstance(folder);

@@ -45,9 +45,9 @@ public class GeminiService {
      */
     public AIReply generateAIReply(String userPrompt, ProblemMetadata problemMetadata) throws IOException, InterruptedException {
         // Construct the detailed prompt for Gemini, enforcing JSON output structure
-    	String targetPaths = "";
-    	for (String s : problemMetadata.targetPaths.keySet()) {
-    		targetPaths += problemMetadata.targetPaths.get(s) + "\n";
+    	String targetFilenames = "";
+    	if (problemMetadata != null && problemMetadata.targetPaths != null) {
+    		targetFilenames = String.join(", ", problemMetadata.targetPaths.keySet());
     	}
         String fullPrompt = String.format(
             "You are a helpful coding assistant for a programming contest. Your task is to generate code based on a user's request and provided problem metadata. " +
@@ -60,14 +60,13 @@ public class GeminiService {
             "    // ... other files\n" +
             "  }\n" +
             "}\n" +
-            "You must provide at least one file in 'artifacts'. Ensure the file extensions are appropriate for the code (e.g., .java, .py, .js, .md). " +
+            "CRITICAL: The 'artifacts' map MUST ONLY contain files from the following list: [%s]. " +
+            "Do NOT generate any other files, such as 'pom.xml', '.gitignore', or build scripts. " +
             "Do NOT include any other text or formatting outside this JSON structure.\n\n" +
             "Problem Description: %s\n" +
-            "Project Structure/Expected Files: %s\n" +
             "User Request: %s",
-            // Safely get problem statement and target paths
+            targetFilenames,
             problemMetadata != null && problemMetadata.problemStatement != null ? problemMetadata.problemStatement : "No problem statement provided.",
-            problemMetadata != null && problemMetadata.targetPaths != null ? "{" + targetPaths + "}" : "{}",
             userPrompt
         );
 
@@ -100,4 +99,13 @@ public class GeminiService {
         }
         throw new IOException("Failed to get a valid response from Gemini API after multiple retries.");
     }
+
+
+//### Key Changes to the Prompt
+
+//1.  **Target Files as a List:** I've changed how `targetPaths` is injected. Instead of a messy string, I've created a clean, comma-separated list of filenames. This makes the `targetPaths` list unambiguous for the model.
+//2.  **Strong Negative Constraint:** I added a **"CRITICAL"** instruction that says the `artifacts` map **"MUST ONLY"** contain files from the provided list. This leaves no room for the model to add extra files.
+//3.  **Explicit Exclusion:** I also added a direct, negative command: **"Do NOT generate any other files, such as 'pom.xml', '.gitignore', or build scripts."** This directly addresses the problem you're seeing.
+
+//These changes should significantly improve the model's adherence to the file list you provide.}
 }

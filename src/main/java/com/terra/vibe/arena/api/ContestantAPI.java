@@ -7,6 +7,7 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import com.terra.vibe.arena.gemini.GeminiService;
 import com.terra.vibe.arena.persistence.Persistence;
@@ -97,6 +99,10 @@ public class ContestantAPI {
 	public ProblemState getProblemState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
 		ProblemState curr = p.prp.loadProblemState(userId, contestId);
+		if (curr == null) {
+			curr = getUntouchedTimeBasedProblemState();
+			p.prp.saveProblemState(userId, contestId, curr);
+		}
 		return curr;
 	}
 
@@ -109,6 +115,10 @@ public class ContestantAPI {
 	public PermanentState getPermanentState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
 		PermanentState curr = p.pep.loadPermanentState(userId, contestId);
+		if (curr == null) {
+			curr = getUntouchedTimeBasedPermanentState();
+			p.pep.savePermanentState(userId, contestId, curr);
+		}
 		return curr;
 	}
 
@@ -126,29 +136,73 @@ public class ContestantAPI {
 		return result;
 	}
 
+	// A helper function to recursively delete a directory
+    private static void deleteDirectory(Path path) throws IOException {
+        try (Stream<Path> walk = Files.walk(path)) {
+            walk.sorted((a, b) -> b.compareTo(a)) // reverse order, so files are deleted before directories
+                .forEach(p -> {
+                    try {
+                        Files.delete(p);
+                    } catch (IOException e) {
+                        System.err.println("Failed to delete " + p + ": " + e.getMessage());
+                    }
+                });
+        }
+    }
+
 	public TestResponse test(String userId, AIReply aiReply) throws IOException {
 		long time = System.currentTimeMillis();
 		TestResponse result = new TestResponse();
 
 		// 1. Get the ProblemMetadata
 		ProblemMetadata pm = admin.getContestState(contestId).problemMetadata;
-
+		
 		// 2. Copy the project tree from the source path
 		int testNumber = testCounter.incrementAndGet();
-		String testPath = Paths.get(root, "tests", String.valueOf(testNumber)).toString();
-		File destDir = new File(testPath);
-		if (!destDir.exists()) {
-			destDir.mkdirs();
-		}
+		String testPath = Paths.get(root, "contests/", contestId , "users", userId, "tests", String.valueOf(testNumber)).toString();
+		System.out.println("Target test path: " + testPath);
+		
+		// Get the destination directory path
+        File destDir = new File(testPath);
+        
+        // Before creating, check if the directory exists from a previous run and delete it
+        if (destDir.exists()) {
+            System.out.println("Test directory already exists. Deleting it now.");
+            try {
+                deleteDirectory(destDir.toPath());
+            } catch (IOException e) {
+                System.err.println("Error deleting existing test directory: " + e.getMessage());
+                // Handle the error or re-throw
+            }
+        }
+        
+        // Now, ensure the directory and its parents exist
+        if (!destDir.exists()) {
+            destDir.mkdirs();
+        }
+
 		Path sourcePath = Paths.get(pm.srcFolder);
-		Files.walk(sourcePath).forEach(source -> {
-			try {
-				Path destination = Paths.get(testPath, sourcePath.relativize(source).toString());
-				Files.copy(source, destination);
-			} catch (IOException e) {
-				throw new RuntimeException("Failed to copy directory tree", e);
-			}
-		});
+		System.out.println("Source test path: " + pm.srcFolder);
+		try (Stream<Path> walk = Files.walk(sourcePath)) {
+			walk.filter(source -> !source.equals(sourcePath)) // Exclude the root directory itself
+				.forEach(source -> {
+				try {
+					Path destination = Paths.get(testPath, sourcePath.relativize(source).toString());
+					if (Files.isDirectory(source)) {
+						// For a directory, just create it in the destination
+						Files.createDirectories(destination);
+					} else {
+						// For a file, copy it.
+						Files.copy(source, destination);
+					}
+				} catch (FileAlreadyExistsException e) {
+					System.err.println("File already exists, skipping copy: " + e.getMessage());
+				} catch (IOException e) {
+					e.printStackTrace();
+					throw new RuntimeException("Failed to copy directory tree", e);
+				}
+			});
+		}
 
 		// Save the file content from the request into the new project folder
 		for (String artifactKey : aiReply.artifacts.keySet()) {
@@ -156,6 +210,13 @@ public class ContestantAPI {
 			if (filePath != null) {
 				Path savePath = Paths.get(testPath, filePath);
 				File file = savePath.toFile();
+				
+				// CRITICAL FIX: Ensure we only try to save to a file path.
+				if (file.isDirectory()) {
+					System.err.println("Skipping save for directory path: " + savePath);
+					continue; // Skip to the next artifact
+				}
+
 				File parentDir = file.getParentFile();
 				if (!parentDir.exists()) {
 					parentDir.mkdirs();
@@ -172,7 +233,10 @@ public class ContestantAPI {
 		// 3. Run the command from problemMetadata
 		BuildOutput buildOutput = new BuildOutput();
 		try {
+			// FIX: Use the full, absolute path to the mvn executable - performed in admin.html as a param
 			String[] command = pm.testCommand.split(" ");
+			// This line is likely to contain only "mvn", which is what caused the error.
+			
 			ProcessBuilder pb = new ProcessBuilder(command);
 			pb.directory(new File(testPath));
 			pb.redirectErrorStream(true);
@@ -289,7 +353,8 @@ public class ContestantAPI {
 		tr.problemState = getProblemState(userId);
 
 		// Use MavenOutputReader to parse the build output
-		BuildOutput parsedOutput = new MavenOutputReader().getBuildOutput(null); // Assuming output is directly in tr.output, not from a file
+		
+		BuildOutput parsedOutput = new MavenOutputReader().getBuildOutput(tr.output.output);
 		tr.output = parsedOutput;
 
 		// update arena state
