@@ -22,4 +22,26 @@ public class ArenaState {
 	public long asOfMillisSincePrompt;
 	
 	public boolean submitted;
+	
+	/**
+	 * Provides a human-readable representation of the object's state.
+	 * This is useful for debugging and logging.
+	 */
+	@Override
+	public String toString() {
+		return "ArenaState[" +
+				"cMaxPromptSpeed=" + cMaxPromptSpeed +
+				", cMaxProblemSpeed=" + cMaxProblemSpeed +
+				", cAccuracyBonus=" + cAccuracyBonus +
+				", cMaxPrompts=" + cMaxPrompts +
+				", timestamp=" + timestamp +
+				", asOfMillisSinceStart=" + asOfMillisSinceStart +
+				", score=" + score +
+				", maxAccuracyAttained=" + maxAccuracyAttained +
+				", currentAccuracy=" + currentAccuracy +
+				", promptsUsed=" + promptsUsed +
+				", asOfMillisSincePrompt=" + asOfMillisSincePrompt +
+				", submitted=" + submitted +
+				']';
+	}
 }

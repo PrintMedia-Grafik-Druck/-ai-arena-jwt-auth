@@ -15,11 +15,11 @@ public class ArenaPersistence {
 	}
 	
 	public void saveArenaState(String userId, String contestId, ArenaState as) throws IOException {
-		handler.writePojo("users/" + userId + "/arena.json", as);
+		handler.writePojo("contests/" + contestId + "/users/" + userId + "/arena.json", as);
 	}
 	
 	public ArenaState loadArenaState(String userId, String contestId) throws IOException {
-		return handler.readPojo("users/" + userId + "/arena.json", ArenaState.class);
+		return handler.readPojo("contests/" + contestId + "/users/" + userId + "/arena.json", ArenaState.class);
 	}
 	
 }

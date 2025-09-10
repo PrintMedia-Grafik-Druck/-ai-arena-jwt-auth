@@ -49,11 +49,12 @@ public class ContestantAPI {
 
 	public ArenaState getUntouchedTimeBasedArenaState() throws IOException {
 		ArenaState result = new ArenaState();
+		result.timestamp = System.currentTimeMillis();
 		result.cAccuracyBonus = config.cAccuracyBonus;
 		result.cMaxProblemSpeed = config.cMaxProblemSpeed;
 		result.cMaxPrompts = config.cMaxPrompts;
 		result.cMaxPromptSpeed = config.cMaxPromptSpeed;
-		result.asOfMillisSinceStart = System.currentTimeMillis() - admin.getContestState(contestId).startTimeMillis;
+		result.asOfMillisSinceStart = result.timestamp - admin.getContestState(contestId).startTimeMillis;
 		result.asOfMillisSincePrompt = result.asOfMillisSinceStart;
 		result.currentAccuracy = 0;
 		result.maxAccuracyAttained = 0;
@@ -83,10 +84,12 @@ public class ContestantAPI {
 	public ArenaState getArenaState(String userId) throws IOException {
 		Persistence p = Persistence.getInstance(root);
 		ArenaState curr = p.ap.loadArenaState(userId, contestId);
+		System.out.println("Raw arena state: " + curr);
 		if (curr == null || curr.cMaxPrompts == 0) {
 			curr = getUntouchedTimeBasedArenaState();
 			p.ap.saveArenaState(userId, contestId, curr);
 		}
+		System.out.println("Processed arena state: " + curr);
 		return curr;
 	}
 

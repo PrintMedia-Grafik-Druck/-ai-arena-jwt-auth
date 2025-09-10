@@ -14,10 +14,10 @@ public class PermanentPersistence {
 	}
 	
 	public void savePermanentState(String userId, String contestId, PermanentState ps) throws IOException {
-		handler.writePojo("users/" + userId + "/permanent.json", ps);
+		handler.writePojo("contests/" + contestId + "/users/" + userId + "/permanent.json", ps);
 	}
 	
 	public PermanentState loadPermanentState(String userId, String contestId) throws IOException {
-		return handler.readPojo("users/" + userId + "/permanent.json", PermanentState.class);
+		return handler.readPojo("contests/" + contestId + "/users/" + userId + "/permanent.json", PermanentState.class);
 	}		
 }

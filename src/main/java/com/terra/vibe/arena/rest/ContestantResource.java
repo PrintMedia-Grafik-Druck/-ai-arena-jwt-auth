@@ -74,6 +74,7 @@ public class ContestantResource {
             @PathParam("userId") String userId) {
         try {
             ArenaState arenaState = getContestantAPI(contestId).getArenaState(userId);
+            System.out.println("Reading arena state for " + userId + ":\n" + arenaState);
             return Response.ok(arenaState).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)

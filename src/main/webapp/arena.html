@@ -8,171 +8,22 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons CDN -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <style>
-        /* Custom styles for animations and layout */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-        body {
-            font-family: 'Inter', sans-serif;
-            overflow: hidden; /* Prevent body scroll, layout handles internal scroll */
-        }
-        pre {
-            white-space: pre-wrap;
-            word-wrap: break-word;
-        }
-        .sidebar {
-            width: 320px;
-            transition: width 0.3s ease-in-out;
-            overflow: hidden;
-        }
-        .sidebar.closed {
-            width: 0;
-        }
-        
-        /* The pop-up animation for bonus points */
-        .bonus-animation {
-            position: fixed; /* Use fixed to ensure it's always visible */
-            left: 50%;
-            transform: translateX(-50%);
-            font-weight: bold;
-            text-shadow: 0 0 5px currentColor, 0 0 15px currentColor;
-            animation: bounceUpAndFade 1.5s forwards;
-            pointer-events: none;
-            z-index: 1000;
-            white-space: nowrap; /* Prevent text wrapping */
-        }
-        .bonus-animation.points {
-            font-size: 1.8rem; /* Larger for points */
-            color: #4CAF50; /* Green for points */
-        }
-        .bonus-animation.name {
-            font-size: 1.1rem; /* Smaller for name */
-            color: #2196F3; /* Blue for name */
-            top: unset !important; /* Override fixed 'top' from generic bonus-animation if needed */
-            margin-top: 25px; /* Position below points */
-        }
-
-
-        @keyframes bounceUpAndFade {
-            0% {
-                transform: translateY(0) scale(1) translateX(-50%);
-                opacity: 1;
-            }
-            30% {
-                transform: translateY(-20px) scale(1.2) translateX(-50%);
-                opacity: 1;
-            }
-            100% {
-                transform: translateY(-60px) scale(0.8) translateX(-50%);
-                opacity: 0;
-            }
-        }
-
-        /* Score animation on right panel */
-        .score-highlight.active {
-            color: #4CAF50 !important; /* Force green color */
-            transform: scale(1.1);
-            transition: color 0.3s ease-in-out, transform 0.3s ease-in-out;
-        }
-
-        /* Modal styling */
-        .modal {
-            display: none; /* Hidden by default */
-            position: fixed; /* Stay in place */
-            z-index: 1001; /* Sit on top */
-            left: 0;
-            top: 0;
-            width: 100%; /* Full width */
-            height: 100%; /* Full height */
-            overflow: auto; /* Enable scroll if needed */
-            background-color: rgba(0,0,0,0.4); /* Black w/ opacity */
-            justify-content: center;
-            align-items: center;
-        }
-        .modal-content {
-            background-color: #fefefe;
-            margin: auto;
-            padding: 20px;
-            border-radius: 0.75rem;
-            width: 80%;
-            max-width: 500px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1), 0 10px 15px rgba(0,0,0,0.2);
-            position: relative;
-        }
-        .close-button {
-            position: absolute;
-            top: 10px;
-            right: 15px;
-            font-size: 28px;
-            font-weight: bold;
-            cursor: pointer;
-            color: #aaa;
-        }
-        .close-button:hover,
-        .close-button:focus {
-            color: #000;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        /* Generic card style */
-        .card {
-            background-color: #fff;
-            border-radius: 0.75rem; /* rounded-xl */
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* shadow-md */
-            padding: 1.5rem; /* p-6 */
-            margin-bottom: 1.5rem; /* mb-6 */
-        }
-        /* Input field style */
-        .input-field {
-            @apply border border-gray-300 rounded-lg p-2 w-full focus:outline-none focus:ring-2 focus:ring-blue-500;
-        }
-        /* Button style */
-        .btn {
-            @apply bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out shadow-md;
-        }
-        .btn-green {
-            @apply bg-green-600 hover:bg-green-700;
-        }
-        .btn-red {
-            @apply bg-red-600 hover:bg-red-700;
-        }
-		/* Custom styles for the modal overlay and content */
-		.modal-overlay {
-		    position: fixed;
-		    top: 0;
-		    left: 0;
-		    width: 100%;
-		    height: 100%;
-		    background-color: rgba(0, 0, 0, 0.7);
-		    display: flex;
-		    justify-content: center;
-		    align-items: center;
-		    z-index: 1000;
-		}
-		.modal-content {
-		    width: 90%;
-		    max-width: 800px;
-		    max-height: 90%;
-		    display: flex;
-		    flex-direction: column;
-		}
-		.file-content-container {
-		    flex-grow: 1;
-		    overflow-y: auto;
-		}
-
-    </style>
+	<link rel="stylesheet" href="css/arena.css">
+	<script src="js/globals.js" type="module"></script>
+	<script src="js/state.js" type="module"></script>
+	<script src="js/state-manager.js" type="module"></script>
+	<script src="js/ui.js" type="module"></script>
+	<script src="js/client.js" type="module"></script>
 </head>
 <body class="flex flex-col h-screen overflow-hidden font-sans antialiased transition-colors duration-300 bg-gray-900 text-gray-100">
 
     <!-- Modal for alerts -->
     <div id="alertModal" class="modal">
         <div class="modal-content bg-gray-800 text-gray-100">
-            <span class="close-button text-gray-400 hover:text-white" onclick="closeModal()">&times;</span>
+            <span id="closeBtnTop" class="close-button text-gray-400 hover:text-white">&times;</span>
             <p id="alertMessage" class="text-lg font-medium text-center"></p>
             <div class="flex justify-center mt-4">
-                <button class="btn" onclick="closeModal()">OK</button>
+                <button id="closeBtnBottom" class="btn">OK</button>
             </div>
         </div>
     </div>
@@ -346,42 +197,9 @@
 
     </div>
 
-    <script>
-        // API Base URL - *** IMPORTANT: Replace with your actual backend API URL ***
-        // For local development, this might be something like 'http://localhost:8080/your-app-context/api/'
-        const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
-        const GEMINI_API_KEY = ""; // Canvas will auto-inject the API key at runtime
+    <script type = "module">
 
-        // --- State Management ---
-        let state = {
-            isSidebarOpen: true,
-            theme: 'dark',
-            currentPage: 'register', // 'dashboard', 'admin', 'register' - Start on register page
-            geminiOutput: {}, // Changed to empty object to be populated by problemMetadata.targetPaths
-            activeTab: null, // Set to null initially
-            isLoading: false,
-            buildLog: '> Starting build process...',
-            activeLeftTab: 'problem',
-            arenaState: null, 
-            problemState: null, 
-            permanentState: null, 
-            problemMetadata: null, 
-            timeBonusCountdown: 0, 
-            step: 'prompt', // 'prompt', 'test', 'submit'
-            contestId: 'myContest', // Default contest ID
-            userId: 'user1', // Default user ID for demonstration
-            isUserRegistered: false, 
-            registeredUserId: null,
-            contestStartTime: null, // NEW: Will store epoch milliseconds for pre-contest countdown
-            isContestActive: false, // NEW: Track if contest has started
-            countdownIntervalId: null, // NEW: To store the interval ID for keeping UI refreshed
-
-            // NEW: These store the server's relative `asOfMillis` values and the client's `Date.now()`
-            // when `arenaState` was last fetched. This is key for accurate client-side countdowns.
-            serverArenaStateFetchedAt: null, 
-            serverAsOfMillisSinceStart: null,
-            serverAsOfMillisSincePrompt: null
-        };
+		import { showPage } from './js/state.js';
 
         // --- Global DOM Elements (declared globally, assigned in DOMContentLoaded) ---
         let body;
@@ -417,92 +235,6 @@
         let testResponseOutput;
         let submitResponseOutput;
         let headerUserDisplay; 
-
-        // --- Utility Functions (defined globally as they don't depend on DOM elements in their definition) ---
-        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-        function showAlert(message) {
-            document.getElementById('alertMessage').innerText = message;
-            document.getElementById('alertModal').style.display = 'flex'; 
-        }
-
-        function closeModal() {
-            document.getElementById('alertModal').style.display = 'none';
-        }
-
-        /**
-         * Generic function to make API calls.
-         * @param {string} method HTTP method (GET, POST).
-         * @param {string} path API endpoint path.
-         * @param {any} [body=null] Request body for POST. Will be stringified if object, or sent as plain text.
-         * @returns {Promise<Object>} JSON response from the API.
-         */
-        async function callApi(method, path, body = null) {
-            const headers = {
-                'Accept': 'application/json, text/plain, */*' 
-            };
-
-            const config = {
-                method: method,
-                headers: headers
-            };
-
-            if (body !== null) {
-                if (typeof body === 'string') {
-                    config.headers['Content-Type'] = 'text/plain';
-                    config.body = body;
-                } else {
-                    config.headers['Content-Type'] = 'application/json';
-                    config.body = JSON.stringify(body);
-                }
-            }
-
-            try {
-                const response = await fetch(`${API_BASE_URL}${path}`, config);
-
-                if (!response.ok) {
-                    const errorText = await response.text();
-                    showAlert(`Error ${response.status}: ${errorText || response.statusText}`);
-                    throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
-                }
-
-                const contentType = response.headers.get("content-type");
-                
-                if (path.includes("/new") || path.includes("/register")) { 
-                    return await response.text();
-                } 
-                else if (contentType && contentType.includes("application/json")) {
-                    try {
-                        return await response.json(); 
-                    } catch (jsonParseError) {
-                        console.warn(`JSON parse failed for path: ${path}. Server responded with: '${await response.text()}'`);
-                        return await response.text(); 
-                    }
-                } 
-                else {
-                    return await response.text();
-                }
-            } catch (error) {
-                console.error(`API call ${method} ${path} failed:`, error);
-                if (!error.message.includes("HTTP error")) { 
-                    showAlert(`API call failed: ${error.message}`);
-                }
-                throw error;
-            }
-        }
-
-        // --- Core logic functions (defined globally as they need to be accessible) ---
-
-        /**
-         * Handles page navigation, showing only the active page.
-         * @param {string} pageName The ID of the page to show ('dashboard', 'register').
-         */
-        function showPage(pageName) {
-            state.currentPage = pageName;
-            if (dashboardPage) dashboardPage.classList.toggle('hidden', pageName !== 'dashboard' || !state.isUserRegistered); 
-            if (registerPage) registerPage.classList.toggle('hidden', pageName !== 'register');
-            renderUI(); 
-        } 
 
         /**
          * Creates an animated bonus popup.
@@ -555,6 +287,7 @@
             bonuses.forEach((bonus, index) => {
                 setTimeout(() => {
                     animateBonusPopup(bonus.bonusPoints, bonus.bonusName, 'text-green-400', 'text-blue-400');
+					updateScoreWithBonus(bonus.bonusPoints, bonus.bonusName);
                 }, index * 200); 
             });
         }
@@ -565,64 +298,6 @@
         const initializeDefaultInputValues = () => {
             if (registerContestIdInput && !registerContestIdInput.value) registerContestIdInput.value = state.contestId;
             if (registerUserIdInput && !registerUserIdInput.value) registerUserIdInput.value = state.userId;
-        };
-
-        /**
-         * Fetches all current states for the given user/contest.
-         * This function now also updates the contestStartTime in state.
-         */
-        const loadAllContestantStates = async () => {
-             const contestId = state.contestId; 
-             const userId = state.userId;
-
-            try {
-                const arenaState = await callApi('GET', `contestant/contests/${contestId}/users/${userId}/arenaState`);
-                state.arenaState = arenaState;
-                
-                // Store the client's current time and the server's relative times
-                state.serverArenaStateFetchedAt = Date.now();
-                state.serverAsOfMillisSinceStart = arenaState ? arenaState.asOfMillisSinceStart : null;
-                state.serverAsOfMillisSincePrompt = arenaState ? arenaState.asOfMillisSincePrompt : null;
-
-                // For pre-contest countdown, use contestLocalStartTime directly if it's an absolute epoch time
-                if (arenaState && typeof arenaState.contestLocalStartTime === 'number' && arenaState.contestLocalStartTime > 0) {
-                    state.contestStartTime = arenaState.contestLocalStartTime;
-                } else {
-                    state.contestStartTime = null; // Ensure it's null if not properly provided
-                }
-                
-            } catch (error) {
-                console.error("Failed to load ArenaState:", error);
-                state.arenaState = null; 
-                state.contestStartTime = null; 
-                state.serverArenaStateFetchedAt = null;
-                state.serverAsOfMillisSinceStart = null;
-                state.serverAsOfMillisSincePrompt = null;
-            }
-
-            try {
-                const problemState = await callApi('GET', `contestant/contests/${contestId}/users/${userId}/problemState`);
-                state.problemState = problemState;
-            } catch (error) {
-                console.error("Failed to load ProblemState:", error);
-                state.problemState = null; 
-            }
-
-            try {
-                const permanentState = await callApi('GET', `contestant/contests/${contestId}/users/${userId}/permanentState`);
-                state.permanentState = permanentState;
-            } catch (error) {
-                console.error("Failed to load PermanentState:", error);
-                state.permanentState = null; 
-            }
-
-            try {
-                const problemMetadata = await callApi('GET', `contestant/problem/metadata/${contestId}`);
-                state.problemMetadata = problemMetadata; 
-            } catch (error) {
-                console.error("Failed to load ProblemMetadata:", error);
-                state.problemMetadata = null; 
-            }
         };
 
 
@@ -826,156 +501,152 @@
         };
 
 
-        /**
-         * Renders the bonus bars at the top of the UI.
-         */
-        const renderBonusBars = () => {
-            if (!bonusBarsContainer) return; 
+		import { getProblemBonusTimerValue, getPromptBonusTimerValue } from './js/state-manager.js';
+		import { callApi } from './js/client.js';
+		import { state, loadAllContestantStates } from './js/state.js';
+		import { showAlert, closeModal } from './js/globals.js';
+		import { generateFileTreeHtml } from './js/ui.js';
 
-            const now = Date.now();
-            
-            let contestStartsInText = "N/A";
-            let dynamicMillisSinceStart = 0; 
-            let dynamicMillisSincePrompt = 0; 
+		const closeButtonTop = document.getElementById('closeBtnTop');
+		const closeButtonBottom = document.getElementById('closeBtnBottom');
+		     
+	     closeButtonTop.addEventListener('click', closeModal);
+	     closeButtonBottom.addEventListener('click', closeModal);		
+		 
+		 /**
+		 * Renders the bonus bars at the top of the UI.
+		 * This function is designed to be called periodically to update the countdowns.
+		 */
+		const renderBonusBars = () => {
+		    // Assuming bonusBarsContainer and lucide are available in the scope
+		    const bonusBarsContainer = document.getElementById('bonus-bars');
+		    if (!bonusBarsContainer) return;
+			console.log(`Bonus bar container is NOT NULL`);
 
-            // Calculate dynamic elapsed times using client-side reference
-            if (state.isUserRegistered && state.serverArenaStateFetchedAt !== null && state.serverAsOfMillisSinceStart !== null) {
-                const clientTimeSinceLastArenaStateFetch = now - state.serverArenaStateFetchedAt;
-                dynamicMillisSinceStart = state.serverAsOfMillisSinceStart + clientTimeSinceLastArenaStateFetch;
-            }
+		    // Use the state-manager functions to get the live bonus values
+		    const remainingSubmissionBonusSecs = getProblemBonusTimerValue();
+		    const remainingPromptBonusSecs = getPromptBonusTimerValue();
+		    
+		    let displaySubmissionBonus = "N/A";
+		    let displayPromptBonus = "N/A";
 
-            if (state.isUserRegistered && state.serverArenaStateFetchedAt !== null && state.serverAsOfMillisSincePrompt !== null) { // lastPromptTime can be 0 or negative before a prompt
-                const clientTimeSinceLastArenaStateFetch = now - state.serverArenaStateFetchedAt;
-                dynamicMillisSincePrompt = state.serverAsOfMillisSincePrompt + clientTimeSinceLastArenaStateFetch;
-            }
+			console.log(`state: ${JSON.stringify(state)}`);
+			console.log(`now: ${Date.now()}`);
+			console.log(`ela: ${state.serverAsOfMillisSinceStart? state.serverAsOfMillisSinceStart : -1}`);
+			console.log(`asf: ${state.serverArenaStateFetchedAt? state.serverArenaStateFetchedAt : -1}`);
+			const millisUntilStart = -state.serverAsOfMillisSinceStart - (Date.now() - state.serverArenaStateFetchedAt);
+			console.log(`mus: ${millisUntilStart}`);
+			if (millisUntilStart <= 0) {
+				state.isContestActive = true;
+			}
+		    // This section remains as is, but now relies on the isContestActive state.
+		    if (state.isContestActive) {
+		        displaySubmissionBonus = `${remainingSubmissionBonusSecs.toFixed(0)} s`;
+		        displayPromptBonus = `${remainingPromptBonusSecs.toFixed(1)} s`;
+		    } else {
+		        // Calculate pre-contest countdown
+		        const totalSeconds = Math.max(0, Math.floor(millisUntilStart / 1000));
+		        const minutes = Math.floor(totalSeconds / 60);
+		        const seconds = totalSeconds % 60;
+		        const contestStartsInText = `${minutes}m ${seconds}s`;
+		        displaySubmissionBonus = `Starts in ${contestStartsInText}`;
+		        displayPromptBonus = "N/A"; // No prompt speed before contest starts
+		    }
 
-            // Determine if the contest is active and calculate pre-contest countdown
-            if (dynamicMillisSinceStart < 0) {
-                state.isContestActive = false;
-                const millisUntilStart = -dynamicMillisSinceStart;
-                const totalSeconds = Math.max(0, Math.floor(millisUntilStart / 1000));
-                const minutes = Math.floor(totalSeconds / 60);
-                const seconds = totalSeconds % 60;
-                contestStartsInText = `${minutes}m ${seconds}s`;
-            } else {
-                state.isContestActive = true;
-                // REMOVED: clearInterval(state.countdownIntervalId); // This was stopping the UI refresh loop
-                // The interval should run continuously to update timers.
-                // state.countdownIntervalId = null; // No need to clear as it should keep running
-            }
-            
-            const cMaxPrompts = state.arenaState ? state.arenaState.cMaxPrompts : 0;
-            const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
-            const cMaxProblemSpeed = state.arenaState ? state.arenaState.cMaxProblemSpeed : 0;
-            const cMaxPromptSpeed = state.arenaState ? state.arenaState.cMaxPromptSpeed : 0;
-            
-            // --- Submission Bonus (Time Elapsed) ---
-            let remainingSubmissionBonusSecs = 0;
-            let displaySubmissionBonus = "N/A";
-            if (state.isContestActive) {
-                const elapsedContestSeconds = dynamicMillisSinceStart / 1000;
-                remainingSubmissionBonusSecs = Math.max(0, cMaxProblemSpeed - elapsedContestSeconds);
-                displaySubmissionBonus = `${remainingSubmissionBonusSecs.toFixed(0)} s`;
-            } else {
-                displaySubmissionBonus = `Starts in ${contestStartsInText}`;
-            }
+		    // You can now safely remove the old manual calculations for `dynamicMillisSince...`
 
-            // --- Prompt Speed Bonus ---
-            let remainingPromptBonusSecs = 0;
-            let displayPromptBonus = "N/A";
-            // Only show and count down if contest is active and a prompt has actually been made (dynamicMillisSincePrompt >= 0)
-            if (state.isContestActive && dynamicMillisSincePrompt >= 0) { 
-                const elapsedPromptSeconds = dynamicMillisSincePrompt / 1000;
-                remainingPromptBonusSecs = Math.max(0, cMaxPromptSpeed - elapsedPromptSeconds);
-                displayPromptBonus = `${remainingPromptBonusSecs.toFixed(1)} s`;
-            }
-            
-            const currentAccuracy = state.arenaState ? state.arenaState.currentAccuracy : 0; 
+		    const cMaxPrompts = state.arenaState ? state.arenaState.cMaxPrompts : 0;
+		    const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
+		    const cMaxProblemSpeed = state.arenaState ? state.arenaState.cMaxProblemSpeed : 0;
+		    const cMaxPromptSpeed = state.arenaState ? state.arenaState.cMaxPromptSpeed : 0;
+		    const currentAccuracy = state.arenaState ? state.arenaState.currentAccuracy : 0; 
 
-            const bonusData = [
-                { 
-                    title: 'Time Elapsed', 
-                    icon: 'clock', 
-                    value: remainingSubmissionBonusSecs, 
-                    displayValue: displaySubmissionBonus, 
-                    max: cMaxProblemSpeed, 
-                    unit: '', 
-                    color: 'sky-400', 
-                    id: 'time-elapsed-bar', 
-                    showProgress: state.isContestActive 
-                },
-                { 
-                    title: 'Prompts Left', 
-                    icon: 'message-square', 
-                    value: cMaxPrompts - promptsUsed, 
-                    displayValue: cMaxPrompts - promptsUsed, 
-                    max: cMaxPrompts, 
-                    unit: '', 
-                    color: 'teal-400', 
-                    id: 'prompts-left-bar', 
-                    showProgress: true 
-                },
-                { 
-                    title: 'Prompt Speed', 
-                    icon: 'fast-forward', 
-                    value: remainingPromptBonusSecs, 
-                    displayValue: displayPromptBonus, 
-                    max: cMaxPromptSpeed, 
-                    unit: '', 
-                    color: 'yellow-400', 
-                    id: 'prompt-speed-bar', 
-                    showProgress: state.isContestActive && (state.serverAsOfMillisSincePrompt !== null && dynamicMillisSincePrompt >= 0)
-                },
-                { 
-                    title: 'Accuracy', 
-                    icon: 'clipboard-check', 
-                    value: currentAccuracy, 
-                    displayValue: currentAccuracy, 
-                    max: 100, 
-                    unit: '%', 
-                    color: 'green-400', 
-                    id: 'accuracy-bar', 
-                    showProgress: true 
-                },
-            ];
+		    const bonusData = [
+		        { 
+		            title: 'Time Elapsed', 
+		            icon: 'clock', 
+		            value: remainingSubmissionBonusSecs, 
+		            displayValue: displaySubmissionBonus, 
+		            max: cMaxProblemSpeed, 
+		            unit: '', 
+		            color: 'sky-400', 
+		            id: 'time-elapsed-bar', 
+		            showProgress: state.isContestActive 
+		        },
+		        { 
+		            title: 'Prompts Left', 
+		            icon: 'message-square', 
+		            value: cMaxPrompts - promptsUsed, 
+		            displayValue: cMaxPrompts - promptsUsed, 
+		            max: cMaxPrompts, 
+		            unit: '', 
+		            color: 'teal-400', 
+		            id: 'prompts-left-bar', 
+		            showProgress: true 
+		        },
+		        { 
+		            title: 'Prompt Speed', 
+		            icon: 'fast-forward', 
+		            value: remainingPromptBonusSecs, 
+		            displayValue: displayPromptBonus, 
+		            max: cMaxPromptSpeed, 
+		            unit: '', 
+		            color: 'yellow-400', 
+		            id: 'prompt-speed-bar', 
+		            showProgress: state.isContestActive && remainingPromptBonusSecs > 0
+		        },
+		        { 
+		            title: 'Accuracy', 
+		            icon: 'clipboard-check', 
+		            value: currentAccuracy, 
+		            displayValue: currentAccuracy, 
+		            max: 100, 
+		            unit: '%', 
+		            color: 'green-400', 
+		            id: 'accuracy-bar', 
+		            showProgress: true 
+		        },
+		    ];
 
-            bonusBarsContainer.innerHTML = bonusData.map(bonus => {
-                let percentage = 0;
-                let progressColor = 'bg-gray-500';
+			console.log(`Rendering bonus bar container`);
+		    bonusBarsContainer.innerHTML = bonusData.map(bonus => {
+		        let percentage = 0;
+		        let progressColor = 'bg-gray-500';
+				console.log(`Rendering bonus bar: ${bonus.title}`);
+		        if (bonus.showProgress && bonus.max > 0) {
+		            if (bonus.title === 'Prompts Left' || bonus.title === 'Accuracy') {
+		                percentage = (Math.max(0, bonus.value) / bonus.max) * 100;
+		                progressColor = percentage > 60 ? 'bg-green-500' : percentage > 30 ? 'bg-yellow-500' : 'bg-red-500';
+		            } else if (bonus.title === 'Time Elapsed' || bonus.title === 'Prompt Speed') {
+		                percentage = (Math.max(0, bonus.value) / bonus.max) * 100;
+		                progressColor = percentage > 60 ? 'bg-green-500' : percentage > 30 ? 'bg-yellow-500' : 'bg-red-500';
+		            }
+		        }
+		        percentage = Math.max(0, Math.min(100, percentage)); 
 
-                if (bonus.showProgress && bonus.max > 0) {
-                    if (bonus.title === 'Prompts Left' || bonus.title === 'Accuracy') {
-                        percentage = (Math.max(0, bonus.value) / bonus.max) * 100;
-                        progressColor = percentage > 60 ? 'bg-green-500' : percentage > 30 ? 'bg-yellow-500' : 'bg-red-500';
-                    } else if (bonus.title === 'Time Elapsed' || bonus.title === 'Prompt Speed') {
-                        percentage = (Math.max(0, bonus.value) / bonus.max) * 100;
-                        progressColor = percentage > 60 ? 'bg-green-500' : percentage > 30 ? 'bg-yellow-500' : 'bg-red-500';
-                    }
-                }
-                percentage = Math.max(0, Math.min(100, percentage)); 
-
-                return `
-                    <div class="flex-1 flex flex-col items-center gap-1">
-                        <div class="flex items-center gap-1">
-                            <i data-lucide="${bonus.icon}" class="w-5 h-5 text-${bonus.color}"></i>
-                            <span class="font-medium">${bonus.title}</span>
-                        </div>
-                        <div class="w-full bg-gray-700 rounded-full h-2.5 relative">
-                            <div id="${bonus.id}" class="h-2.5 rounded-full transition-all duration-300 ${progressColor}" style="width: ${percentage}%;"></div>
-                        </div>
-                        <div class="text-sm font-mono text-gray-400">
-                            ${bonus.displayValue}${bonus.unit}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-            lucide.createIcons(); 
-        };
+		        return `
+		            <div class="flex-1 flex flex-col items-center gap-1">
+		                <div class="flex items-center gap-1">
+		                    <i data-lucide="${bonus.icon}" class="w-5 h-5 text-${bonus.color}"></i>
+		                    <span class="font-medium">${bonus.title}</span>
+		                </div>
+		                <div class="w-full bg-gray-700 rounded-full h-2.5 relative">
+		                    <div id="${bonus.id}" class="h-2.5 rounded-full transition-all duration-300 ${progressColor}" style="width: ${percentage}%;"></div>
+		                </div>
+		                <div class="text-sm font-mono text-gray-400">
+		                    ${bonus.displayValue}${bonus.unit}
+		                </div>
+		            </div>
+		        `;
+		    }).join('');
+		    lucide.createIcons(); 
+		};
 
         /**
          * Renders the score widget on the right panel.
          */
-        const renderScoreWidget = () => {
+        const renderScoreWidget = () => {			
+			scoreWidget = document.getElementById('score-widget');
             if (!scoreWidget) return; 
 
             const currentScore = state.arenaState ? state.arenaState.score : 0;
@@ -1023,7 +694,7 @@
         const renderEditorTabs = () => {
             if (!outputTabsContainer) return; 
 
-            let filesToDisplay = Object.keys(state.geminiOutput);
+            let filesToDisplay = Object.keys(state.geminiOutput ?? {});
 
             // If geminiOutput is empty, populate from problemMetadata.targetPaths for initial view
             if (filesToDisplay.length === 0 && state.problemMetadata && state.problemMetadata.targetPaths) {
@@ -1053,81 +724,10 @@
          */
         const renderEditorContent = () => {
             if (!editorContent) return; 
-            const content = state.geminiOutput[state.activeTab] || ''; // Fallback to empty string
+            const content = state.geminiOutput ? (state.geminiOutput[state.activeTab] || '') : ''; // Fallback to empty string
             editorContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono">${content}</pre>`;
         };
         
-		/**
-		         * A helper function to get the correct Lucide icon for a given file name.
-		         */
-		        const getFileIcon = (filename) => {
-		            const extension = filename.split('.').pop();
-		            switch (extension) {
-		                case 'js':
-		                case 'jsx':
-		                case 'ts':
-		                case 'tsx':
-		                    return 'file-code';
-		                case 'css':
-		                case 'scss':
-		                case 'less':
-		                    return 'file-css';
-		                case 'html':
-		                case 'htm':
-		                    return 'file-html';
-		                case 'json':
-		                    return 'file-json';
-		                case 'md':
-		                    return 'file-text';
-		                case 'java':
-		                case 'py':
-		                case 'cpp':
-		                case 'c':
-		                    return 'file-code';
-		                default:
-		                    return 'file';
-		            }
-		        };
-
-				/**
-				 * Recursively generates HTML for a file tree from a nested object.
-				 * The parentPath parameter is necessary to build the full file path.
-				 */
-				const generateFileTreeHtml = (structure, parentPath = '') => {
-				    if (!structure) {
-				        return '';
-				    }
-				    let html = '<ul class="space-y-2">';
-				    for (const name in structure) {
-				        if (structure.hasOwnProperty(name)) {
-				            const item = structure[name];
-				            const isFolder = typeof item === 'object' && !item.content;
-				            const icon = isFolder ? 'folder' : getFileIcon(name);
-				            const iconColor = isFolder ? 'text-blue-400' : (icon === 'file-code' ? 'text-yellow-400' : 'text-gray-400');
-				            const filePath = parentPath ? `${parentPath}/${name}` : name;
-
-				            if (!isFolder) {
-				                html += `
-				                    <li class="flex items-center gap-2 cursor-pointer hover:text-white transition-colors duration-200" data-filepath="${filePath}">
-				                        <i data-lucide="${icon}" class="w-4 h-4 ${iconColor}"></i>
-				                        <span>${name}</span>
-				                    </li>
-				                `;
-				            } else {
-				                html += `
-				                    <li class="flex items-center gap-2 text-gray-400">
-				                        <i data-lucide="${icon}" class="w-4 h-4 ${iconColor}"></i>
-				                        <span>${name}</span>
-				                    </li>
-				                `;
-				                html += `<ul class="ml-4 space-y-2">${generateFileTreeHtml(item, filePath)}</ul>`;
-				            }
-				        }
-				    }
-				    html += '</ul>';
-				    return html;
-				};
-
 
 				// --- Modal & API Call Logic ---
 				const fileTreeContainer = document.getElementById('sidebar-content');
@@ -1245,8 +845,9 @@
          * The main render function to update the entire UI.
          */
         const renderUI = () => {
+			console.log('DOM Elements:', { body, sidebarContainer, bonusBarsContainer, scoreWidget, outputTabsContainer, editorContent });
             if (!body || !sidebarContainer || !openSidebarBtn || !closeSidebarBtn || !themeToggleBtn || !problemTabBtn || !structureTabBtn || !navDashboardBtn || !navRegisterBtn || !headerUserDisplay) {
-                console.error("renderUI: One or more critical DOM elements are missing.");
+                console.log("renderUI: One or more critical DOM elements are missing.");
                 return; 
             }
 
@@ -1267,7 +868,8 @@
             structureTabBtn.className = `py-2 px-4 rounded-md transition-colors ${state.activeLeftTab === 'structure' ? 'bg-purple-600 text-white' : 'hover:bg-gray-700'}`;
 
             navDashboardBtn.className = `py-2 px-4 rounded-md transition-colors ${state.currentPage === 'dashboard' && state.isUserRegistered ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'} ${!state.isUserRegistered ? 'opacity-50 cursor-not-allowed' : ''}`;
-            navDashboardBtn.disabled = !state.isUserRegistered; 
+//            console.log(`is user registered: ${state.isUserRegistered}`)
+			navDashboardBtn.disabled = !state.isUserRegistered; 
 
             navRegisterBtn.className = `py-2 px-4 rounded-md transition-colors ${state.currentPage === 'register' ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'}`;
 
@@ -1276,59 +878,31 @@
             
             headerUserDisplay.textContent = state.registeredUserId ? `User: ${state.registeredUserId}` : '';
 
+//			console.log("rendering bonus bars");
             renderBonusBars();
+//			console.log("rendering score widget");
             renderScoreWidget();
+//			console.log("rendering editor tabs");
             renderEditorTabs();
+//			console.log("rendering editor content");
             renderEditorContent();
+//			console.log("rendering sidebar content");
             renderSidebarContent();
+//			console.log("rendering button layout");
             updateButtonLayout();
 
+//			console.log("checking for active contest");
             // Disable prompt, test, submit buttons if contest is not active
             if (generateBtn) generateBtn.disabled = state.isLoading || !state.isContestActive;
             if (testBtn) testBtn.disabled = state.isLoading || !state.isContestActive;
             if (submitBtn) submitBtn.disabled = state.isLoading || !state.isContestActive;
 
             lucide.createIcons(); 
+			console.log("completing render");
         };
 
 
         // --- Initializations and Event Listeners ---
-		/**
-		         * Fetches the project structure for the current contest and updates the state.
-		         * @param {string} contestId The ID of the contest.
-		         */
-		        const fetchProjectStructure = async (contestId) => {
-		            if (!contestId) {
-		                console.error("No Contest ID provided for fetching project structure.");
-		                return;
-		            }
-
-		            const url = `admin/contests/${contestId}/srcContents`;
-		            try {
-		                // The API returns a flat map of file paths to content. We just need the keys.
-		                const data = await callApi('GET', url);
-		                const flatPaths = Object.keys(data);
-
-		                // Transform the flat paths into a nested tree structure for rendering
-		                const tree = {};
-		                flatPaths.forEach(path => {
-		                    let currentLevel = tree;
-		                    path.split('/').forEach(part => {
-		                        if (!currentLevel[part]) {
-		                            currentLevel[part] = {};
-		                        }
-		                        currentLevel = currentLevel[part];
-		                    });
-		                });
-		                
-		                state.projectStructure = tree;
-		                renderUI(); // Re-render the UI to display the new project structure
-		            } catch (error) {
-		                console.error("Failed to fetch project structure:", error);
-		                state.projectStructure = null; // Clear structure on error
-		                renderUI();
-		            }
-		        };
 
 		        // --- Event Listeners ---
 		        document.addEventListener('DOMContentLoaded', () => {
@@ -1370,11 +944,20 @@
 
 
 		            initializeDefaultInputValues();
-		            showPage('register'); 
+		            showPage('register', dashboardPage, registerPage);
+					renderUI(); 
 		            lucide.createIcons(); 
 		            
-		            navDashboardBtn.addEventListener('click', () => showPage('dashboard'));
-		            navRegisterBtn.addEventListener('click', () => showPage('register'));
+		            navDashboardBtn.addEventListener('click', () => {
+						console.log(`showing dashboard`);
+						showPage('dashboard', dashboardPage, registerPage);
+						renderUI(); 
+					});
+					
+		            navRegisterBtn.addEventListener('click', () => {
+						showPage('register', dashboardPage, registerPage);
+						renderUI(); 
+					});
 
 		            openSidebarBtn.addEventListener('click', () => {
 		                state.isSidebarOpen = true;
@@ -1414,22 +997,26 @@
 		                const contestId = registerContestIdInput.value;
 		                const userId = registerUserIdInput.value;
 		                const url = `admin/contests/${contestId}/users/${userId}/register`;
+						console.log(`registering ${userId} for ${contestId} at ${url}`);
 		                try {
 		                    const responseText = await callApi('POST', url, null); 
 		                    showAlert(responseText); 
 		                    state.isUserRegistered = true;
+							state.currentPage = 'dashboard';
 		                    state.registeredUserId = userId;
 		                    state.contestId = contestId; 
 		                    state.userId = userId; // Ensure state.userId is also updated
-		                    showPage('dashboard'); 
-		                    await loadAllContestantStates(); // Await this to ensure problemMetadata and arenaState are loaded
-		                    await fetchProjectStructure(contestId); // Call the new function to fetch the project structure
-
+		                    showPage('dashboard', dashboardPage, registerPage); 
+							console.log(`loading contestant states`);
+		                    await loadAllContestantStates(contestId, userId); // Await this to ensure problemMetadata and arenaState are loaded
+							console.log(`final initial state: ${JSON.stringify(state)}`)
 		                    // After problemMetadata is loaded, initialize geminiOutput with empty target files
 		                    if (state.problemMetadata && state.problemMetadata.targetPaths) {
+								console.log(`initializing gemini output`);
 		                        state.geminiOutput = {}; // Clear previous (mock) artifacts
 		                        let firstTargetPath = null;
 		                        for (const fileName in state.problemMetadata.targetPaths) {
+									console.log(`initializing ${state.problemMetadata.targetPaths}`);
 		                            state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
 		                            if (firstTargetPath === null) {
 		                                firstTargetPath = fileName;
@@ -1439,15 +1026,20 @@
 		                            state.activeTab = firstTargetPath;
 		                        }
 		                    }
+							console.log(`re-rendering`);
 		                    renderUI(); // Render after full state initialization
 		                    
+							console.log(`starting timers`);
 		                    // Start the visual countdown timer for the contest if not already running
 		                    // This interval now runs continuously for all dynamic UI updates
 		                    if (!state.countdownIntervalId) {
 		                        state.countdownIntervalId = setInterval(renderUI, 1000); 
 		                    }
+							console.log(`completing regsitration`);
+
 
 		                } catch (error) {
+							console.log(`Error registering: ${error}`);
 		                    state.isUserRegistered = false; 
 		                    state.registeredUserId = null;
 		                    // Ensure intervals are cleared if registration fails
@@ -1457,6 +1049,7 @@
 		                }
 		            });
 
+					console.log(`adding event listeners for contest controls`);
 		            generateBtn.addEventListener('click', generateCode);
 		            testBtn.addEventListener('click', testCode);
 		            submitBtn.addEventListener('click', submitScore);
