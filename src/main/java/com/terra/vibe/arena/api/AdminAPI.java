@@ -5,10 +5,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.Map;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
@@ -156,6 +156,12 @@ public class AdminAPI {
 			user.firstName = userId;
 			user.lastName = userId;
 			if (cs.registeredUsers == null) cs.registeredUsers = new ArrayList<User>();
+			if (cs.registeredUsers.contains(user)) {
+				removeUser(user, folder);
+				cs.registeredUsers.remove(user);
+				// later do this
+				//throw new IllegalStateException("Cannot register after contest starts");				
+			}
 			cs.registeredUsers.add(user);
 			p.cp.saveContestState(cs);
 			ArenaState as = contestantAPIs.get(contestId).getUntouchedTimeBasedArenaState();
@@ -169,6 +175,40 @@ public class AdminAPI {
 		}
 	}
 
+    public void removeUser(User user, String rootFolder) {
+        // Construct the full path to the folder to remove.
+        // This is the same logic as your original code.
+        Path folderToRemovePath = Paths.get(rootFolder, user.userId);
+
+        System.out.println("Attempting to remove folder: " + folderToRemovePath);
+
+        // Check if the folder exists to prevent errors.
+        if (Files.exists(folderToRemovePath)) {
+            try {
+                // Use a stream to walk the directory tree in reverse order.
+                // This ensures that all files are deleted before their parent
+                // directories, which is necessary for a successful deletion.
+                Files.walk(folderToRemovePath)
+                     .sorted(Comparator.reverseOrder())
+                     .forEach(path -> {
+                         try {
+                             Files.delete(path);
+                             System.out.println("Successfully deleted: " + path);
+                         } catch (IOException e) {
+                             // Log an error if a specific file or folder cannot be deleted.
+                             System.err.println("Failed to delete " + path + ": " + e.getMessage());
+                         }
+                     });
+                System.out.println("Successfully removed user folder.");
+            } catch (IOException e) {
+                // Handle the case where the directory walk fails.
+                System.err.println("An I/O error occurred during folder deletion: " + e.getMessage());
+            }
+        } else {
+            System.out.println("The user folder does not exist, so no action was taken.");
+        }
+    }
+	
 	public Hashtable<String, PermanentState> getPermanentStates(String contestId) throws IOException {
 		String folder = root + "/contests/" + contestId;
 		Persistence p = Persistence.getInstance(folder);

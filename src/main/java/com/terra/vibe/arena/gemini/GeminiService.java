@@ -1,24 +1,17 @@
-package com.terra.vibe.arena.gemini; // You might want to put this in a new 'gemini' package
+package com.terra.vibe.arena.gemini; 
 
 import com.terra.vibe.arena.pojo.ProblemMetadata;
 import com.terra.vibe.arena.pojo.transport.AIReply;
 
 import com.google.genai.Client;
 import com.google.genai.types.GenerateContentResponse;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper; // For robust JSON deserialization
+import com.fasterxml.jackson.databind.ObjectMapper; 
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
-import java.util.Hashtable;
-import java.util.List;
-import java.util.Map;
 import java.util.Properties;
 import java.util.Random; // For exponential backoff jitter
 import java.util.concurrent.TimeUnit; // For Thread.sleep
-
-import javax.ws.rs.core.Response;
 
 /**
  * Service class to interact with the Google Gemini AI Platform.
