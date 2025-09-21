@@ -1,6 +1,7 @@
 import { showAlert } from './globals.js';
 
-const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; 
+//const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; 
+const API_BASE_URL = 'http://24.196.194.44:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
 
 /**
  * Generic function to make API calls.
