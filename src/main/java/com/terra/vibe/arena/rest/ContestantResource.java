@@ -35,7 +35,7 @@ public class ContestantResource {
     // For this example, we'll create them per request or use a simplified approach.
     private final AdminAPI adminAPI;
     // Assuming 'root' path is fixed for all ContestantAPI instances here or managed globally.
-    private static final String ROOT_PATH = "C:/Users/adamm/arena"; // Consistent with AdminAPI default
+    private static final String ROOT_PATH = "/home/synweb/arena"; // Consistent with AdminAPI default
     // Assuming a default/dummy ArenaState config for ContestantAPI initialization
     private final ArenaState DEFAULT_ARENA_CONFIG = new ArenaState();
 

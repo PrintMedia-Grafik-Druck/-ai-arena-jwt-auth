@@ -9,10 +9,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper; // For robust JSON deserialization
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 import java.util.Random; // For exponential backoff jitter
 import java.util.concurrent.TimeUnit; // For Thread.sleep
 
@@ -28,6 +30,7 @@ public class GeminiService {
     private final long initialDelayMs = 500;
     private final ObjectMapper objectMapper; // Jackson ObjectMapper for JSON handling
     private static Random random = new Random();
+    private static String GEMINI_API_KEY = null;
     
     public GeminiService() {
         this.objectMapper = new ObjectMapper();
@@ -70,7 +73,16 @@ public class GeminiService {
             userPrompt
         );
 
-        try (Client client = new Client()) {
+        if (GEMINI_API_KEY == null) {
+        	Properties props = new Properties();
+	        InputStream input = getClass().getClassLoader().getResourceAsStream("global.properties");
+            if (input != null) {
+                props.load(input);
+                GEMINI_API_KEY = props.getProperty("apikey");
+            }
+        }
+        
+        try (Client client = Client.builder().apiKey(GEMINI_API_KEY).build()) {
             for (int i = 0; i < maxRetries; i++) {
                 try {
                     GenerateContentResponse response =

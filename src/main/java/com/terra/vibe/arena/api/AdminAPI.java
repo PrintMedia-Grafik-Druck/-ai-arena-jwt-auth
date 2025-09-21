@@ -26,7 +26,8 @@ public class AdminAPI {
 
 	public final static int ADVANCE_NOTICE_MILLIS = 60000;
 
-	private String root = "C:/Users/adamm/arena";
+//	private String root = "C:/Users/adamm/arena";
+	private String root = "/home/synweb/arena";
 	private ObjectMapper objectMapper;
 	public static Map<String, ContestantAPI> contestantAPIs = new HashMap<>();
 
