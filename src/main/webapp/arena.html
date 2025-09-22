@@ -357,13 +357,15 @@
                     // Ensure state.geminiOutput contains files from problemMetadata.targetPaths
                     // before adding new ones, so targetPaths always show up.
                     if (state.problemMetadata && state.problemMetadata.targetPaths) {
-                        for (const fileName in state.problemMetadata.targetPaths) {
+                        state.gemini = '';
+						for (const fileName in state.problemMetadata.targetPaths) {
                             if (!state.geminiOutput.hasOwnProperty(fileName)) {
                                 state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
                             }
                         }
                     }
 
+					state.gemini = response.reply.text;
                     for (const fileName in response.reply.artifacts) {
                         if (Object.hasOwnProperty.call(response.reply.artifacts, fileName)) {
                             state.geminiOutput[fileName] = response.reply.artifacts[fileName];
@@ -715,7 +717,13 @@
                 }
             }
 
-            outputTabsContainer.innerHTML = filesToDisplay.map(fileName => {
+			outputTabsContainer.innerHTML += `
+			                    <button class="flex items-center gap-2 py-2 px-4 border-r border-gray-700 transition-colors text-purple-400 border-b-2 border-purple-400">
+			                        <i data-lucide="file-text" class="w-4 h-4"></i>
+			                        <span>Gemini Response</span>
+			                    </button>
+			                `;
+            outputTabsContainer.innerHTML += filesToDisplay.map(fileName => {
                 const isActive = state.activeTab === fileName;
                 const activeClasses = isActive ? 'text-purple-400 border-b-2 border-purple-400' : 'text-gray-400 hover:text-white';
                 const icon = fileName.endsWith('.js') || fileName.endsWith('.java') || fileName.endsWith('.py') ? 'file-code' : 'file-text';
@@ -734,7 +742,12 @@
          */
         const renderEditorContent = () => {
             if (!editorContent) return; 
-            const content = state.geminiOutput ? (state.geminiOutput[state.activeTab] || '') : ''; // Fallback to empty string
+			let content;
+			if (state.geminiOutput[state.activeTab]) {		
+	            content = state.geminiOutput ? (state.geminiOutput[state.activeTab] || '') : ''; // Fallback to empty string
+			} else {
+				content = state.gemini;
+			}
             editorContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono">${content}</pre>`;
         };
         
@@ -914,6 +927,23 @@
         };
 
 
+		function startContestEndTimer() {
+			if (state.isContestActive) {
+				const clientTimeSinceLastArenaStateFetch = Date.now() - state.serverArenaStateFetchedAt;
+				const dynamicMillisSinceStart = state.serverAsOfMillisSinceStart + clientTimeSinceLastArenaStateFetch;
+				const elapsedContestTime = (Math.max(0, dynamicMillisSinceStart) / 1000).toFixed(0) + ' s';
+								
+				const howLong = state.contestState.endTimeMillis/1000 = elapsedContestTime;
+				const timeoutId = setTimeout(() => {
+				    console.log('setting popup');
+			  		showAlert(`${contestId} Has Ended`);
+					promptInput.disabled = true;
+					generateBtn.disabled = true;					
+					testBtn.disabled = true;					
+					submitBtn.disabled = true;					
+				}, howLong);
+			}
+		}
         // --- Initializations and Event Listeners ---
 
 		        // --- Event Listeners ---
@@ -1003,7 +1033,10 @@
 		                    if (fileName) {
 		                        state.activeTab = fileName;
 		                        renderUI();
-		                    }
+		                    } else {
+								state.activeTab = "gemini";
+								renderUI();
+							}
 		                }
 		            });
 
@@ -1103,6 +1136,7 @@
 		                    // After problemMetadata is loaded, initialize geminiOutput with empty target files
 		                    if (state.problemMetadata && state.problemMetadata.targetPaths) {
 								console.log(`initializing gemini output`);
+								state.gemini = '';
 		                        state.geminiOutput = {}; // Clear previous (mock) artifacts
 		                        let firstTargetPath = null;
 		                        for (const fileName in state.problemMetadata.targetPaths) {
@@ -1146,6 +1180,8 @@
 
 		            registerContestIdInput.addEventListener('change', () => { state.contestId = registerContestIdInput.value; });
 		            registerUserIdInput.addEventListener('change', () => { state.userId = registerUserIdInput.value; });
+					
+					startContestEndTimer();
 		        });
 
 

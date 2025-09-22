@@ -65,7 +65,7 @@ public class AdminAPI {
 		p.cp.saveContestState(cs);
 		ArenaState config = new ArenaState();
 		config.cAccuracyBonus = 50;
-		config.cMaxProblemSpeed = 3000;
+		config.cMaxProblemSpeed = (int) (contestLength/1000L);
 		config.cMaxPrompts = 10;
 		config.cMaxPromptSpeed = 180;
 		ContestantAPI ca = new ContestantAPI(this, folder, contestId, config);
