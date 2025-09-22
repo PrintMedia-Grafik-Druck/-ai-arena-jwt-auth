@@ -66,10 +66,11 @@ export function showPage(pageName, dashboardPage, registerPage) {
                 // The API returns a flat map of file paths to content. We just need the keys.
                 const data = await callApi('GET', url);
                 const flatPaths = Object.keys(data);
-
+				
                 // Transform the flat paths into a nested tree structure for rendering
                 const tree = {};
                 flatPaths.forEach(path => {
+					console.log('Found structure path: ', path);
                     let currentLevel = tree;
                     path.split('/').forEach(part => {
                         if (!currentLevel[part]) {
@@ -148,4 +149,24 @@ export const loadAllContestantStates = async (contestId, userId) => {
 
 };
 
+
+export async function fetchCurrentContest(currentContestNameElement, currentContestStartTimeElement, registerContestIdInput) {
+    try {
+        const contestData = await callApi('GET', 'contestant/contests/current');
+        console.log('Fetched current contest:', contestData);
+        if (contestData) {
+            currentContestNameElement.textContent = contestData.contestName;
+            const startTime = new Date(contestData.startTime);
+            currentContestStartTimeElement.textContent = `Starts: ${startTime.toLocaleDateString()} at ${startTime.toLocaleTimeString()}`;
+            registerContestIdInput.value = contestData.contestName;
+        } else {
+            currentContestNameElement.textContent = 'No contest found.';
+            currentContestStartTimeElement.textContent = '';
+        }
+    } catch (error) {
+        console.error("Failed to fetch current contest:", error);
+        currentContestNameElement.textContent = 'Error loading contest.';
+        currentContestStartTimeElement.textContent = '';
+    }
+}
 

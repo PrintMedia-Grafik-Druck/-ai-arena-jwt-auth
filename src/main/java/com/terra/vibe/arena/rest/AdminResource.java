@@ -149,8 +149,12 @@ public class AdminResource {
             @PathParam("contestId") String contestId,
             @PathParam("userId") String userId) {
         try {
-            adminAPI.registerUser(contestId, userId);
-            return Response.ok("User " + userId + " registered for contest " + contestId + " successfully.").build();
+            boolean already = adminAPI.registerUser(contestId, userId);
+            if (already) {
+            	return Response.ok("User " + userId + " joined contest " + contestId + " successfully.").build();            	
+            } else {
+            	return Response.ok("User " + userId + " registered for contest " + contestId + " successfully.").build();
+            }            
         } catch (IllegalStateException e) {
             return Response.status(Response.Status.BAD_REQUEST)
                            .entity("Error: " + e.getMessage())

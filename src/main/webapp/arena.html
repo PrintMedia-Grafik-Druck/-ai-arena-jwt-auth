@@ -173,27 +173,42 @@
             </div>
         </div>
 
-        <!-- Register Contestant Page Content -->
-        <div id="register-page" class="flex-1 p-8 overflow-y-auto hidden">
-            <div class="max-w-2xl mx-auto">
-                <h1 class="text-3xl font-bold text-center mb-8 text-green-400">Register Contestant</h1>
+		<!-- Register Page -->
+		<div id="register-page" class="hidden flex justify-center items-center">
+		    <div class="card bg-white p-8 rounded-xl shadow-md border border-gray-200 w-full max-w-md space-y-6">
+		        <h1 class="text-2xl font-bold text-center text-gray-800">Register for Contest</h1>
+		        <div id="current-contest-info" class="text-center p-4 bg-blue-50 dark:bg-blue-900 rounded-lg">
+		            <p class="text-sm text-gray-500 dark:text-gray-400">Current or Upcoming Contest:</p>
+		            <p class="text-lg font-semibold text-gray-800 dark:text-white" id="currentContestName">Loading...</p>
+		            <p class="text-sm text-gray-600 dark:text-gray-300" id="currentContestStartTime"></p>
+		        </div>
+		        <div>
+		            <label for="registerContestId" class="block text-sm font-medium text-gray-700">Contest
+		                ID</label>
+		            <input type="text" id="registerContestId" name="registerContestId"
+		                class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-neutral-800 dark:text-white shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+		        </div>
+		        <div>
+		            <label for="registerUserId" class="block text-sm font-medium text-gray-700">User ID</label>
+		            <input type="text" id="registerUserId" name="registerUserId"
+		                class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-neutral-800 dark:text-white shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
+		        </div>
+		        <div class="flex gap-4">
+		            <button id="registerUserBtn"
+		                class="flex-1 flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+		                Register
+		            </button>
+		            <button id="joinUserBtn"
+		                class="flex-1 flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400">
+		                Join
+		            </button>
+		        </div>
+		    </div>
+		</div>
 
-                <div class="card bg-gray-800 border border-gray-700">
-                    <p class="text-gray-300 mb-4 text-center">Enter a User ID to register for the current contest. No accounts needed!</p>
-                    <div>
-                        <label for="registerContestId" class="block text-sm font-medium text-gray-300 mb-1">Contest ID:</label>
-                        <input type="text" id="registerContestId" value="myContest" class="input-field bg-gray-700 text-white mb-4">
-                    </div>
-                    <div>
-                        <label for="registerUserId" class="block text-sm font-medium text-gray-300 mb-1">User ID:</label>
-                        <input type="text" id="registerUserId" value="user1" class="input-field bg-gray-700 text-white">
-                    </div>
-                    <div class="mt-6 flex justify-center">
-                        <button id="registerUserBtn" class="btn btn-green">Register User</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+		<div id="reg-loading-indicator" class="fixed inset-0 bg-white bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-75 flex items-center justify-center hidden">
+		    <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32"></div>
+		</div>
 
     </div>
 
@@ -222,6 +237,7 @@
         let scoreWidget;
         let buildLogElement;
         let loadingIndicator;
+		let regLoadingIndicator;
         let navDashboardBtn;
         let navRegisterBtn;
         let dashboardPage;
@@ -229,12 +245,15 @@
         let registerContestIdInput;
         let registerUserIdInput;
         let registerUserBtn;
+		let joinUserBtn;
         let promptTextarea;
         let aiReplyTextarea;
         let promptResponseOutput;
         let testResponseOutput;
         let submitResponseOutput;
         let headerUserDisplay; 
+		let currentContestNameElement;
+		let currentContestStartTimeElement;
 
         /**
          * Creates an animated bonus popup.
@@ -291,15 +310,6 @@
                 }, index * 200); 
             });
         }
-
-        /**
-         * Initializes default values for inputs.
-         */
-        const initializeDefaultInputValues = () => {
-            if (registerContestIdInput && !registerContestIdInput.value) registerContestIdInput.value = state.contestId;
-            if (registerUserIdInput && !registerUserIdInput.value) registerUserIdInput.value = state.userId;
-        };
-
 
         /**
          * Handles the "Generate Output" button click, making a prompt API call.
@@ -503,7 +513,7 @@
 
 		import { getProblemBonusTimerValue, getPromptBonusTimerValue } from './js/state-manager.js';
 		import { callApi } from './js/client.js';
-		import { state, loadAllContestantStates } from './js/state.js';
+		import { state, loadAllContestantStates, fetchCurrentContest } from './js/state.js';
 		import { showAlert, closeModal } from './js/globals.js';
 		import { generateFileTreeHtml } from './js/ui.js';
 
@@ -756,6 +766,7 @@
 				    if (targetElement) {
 						console.log("target element found");
 				        const filePath = targetElement.dataset.filepath;
+						const contestId = state.contestId;
 						console.log(filePath)
 				        showLoadingModal(filePath);
 
@@ -916,7 +927,6 @@
 		            problemTabBtn = document.getElementById('problem-tab');
 		            structureTabBtn = document.getElementById('structure-tab');
 		            promptInput = document.getElementById('prompt-input');
-		            // Corrected document.getElementById() calls
 		            generateBtn = document.getElementById('generate-btn');
 		            generateIcon = document.getElementById('generate-icon');
 		            generateText = document.getElementById('generate-text');
@@ -928,6 +938,7 @@
 		            scoreWidget = document.getElementById('score-widget');
 		            buildLogElement = document.getElementById('build-log');
 		            loadingIndicator = document.getElementById('loading-indicator');
+					regLoadingIndicator = document.getElementById('loading-indicator');
 		            navDashboardBtn = document.getElementById('nav-dashboard-btn');
 		            navRegisterBtn = document.getElementById('nav-register-btn');
 		            dashboardPage = document.getElementById('dashboard-page');
@@ -936,15 +947,17 @@
 		            registerUserIdInput = document.getElementById('registerUserId');
 		            // Corrected document.getElementById() call
 		            registerUserBtn = document.getElementById('registerUserBtn');
+					joinUserBtn = document.getElementById('joinUserBtn');
 		            promptTextarea = document.getElementById('prompt-input'); 
 		            aiReplyTextarea = document.getElementById('ai-reply-textarea'); 
 		            promptResponseOutput = document.getElementById('promptResponseOutput');
 		            testResponseOutput = document.getElementById('testResponseOutput');
 		            submitResponseOutput = document.getElementById('submitResponseOutput');
 		            headerUserDisplay = document.getElementById('header-user-display');
+					currentContestNameElement = document.getElementById('currentContestName');
+					currentContestStartTimeElement = document.getElementById('currentContestStartTime');
 
-
-		            initializeDefaultInputValues();
+					fetchCurrentContest(currentContestNameElement, currentContestStartTimeElement, registerContestIdInput);
 		            showPage('register', dashboardPage, registerPage);
 					renderUI(); 
 		            lucide.createIcons(); 
@@ -994,6 +1007,82 @@
 		                }
 		            });
 
+					registerUserBtn.addEventListener('click', async () => {
+					    const contestId = registerContestIdInput.value;
+					    const userId = registerUserIdInput.value;
+					    const url = `admin/contests/${contestId}/users/${userId}/register`;
+					    console.log(`registering ${userId} for ${contestId} at ${url}`);
+					    try {
+					        await callApi('POST', url, null);
+					        showAlert(`Successfully registered user ${userId} for contest ${contestId}.`);
+					        await processContestEntry(contestId, userId);
+					    } catch (error) {
+					        console.error(`Error registering: ${error}`);
+					        showAlert(`Failed to register user: ${error.message}`);
+					        state.isUserRegistered = false;
+					        state.registeredUserId = null;
+					        if (state.countdownIntervalId) clearInterval(state.countdownIntervalId);
+					        state.countdownIntervalId = null;
+					        renderUI();
+					    }
+					});
+
+					joinUserBtn.addEventListener('click', async () => { 
+						const contestId = registerContestIdInput.value;
+						const userId = registerUserIdInput.value;
+						const url = `admin/contests/${contestId}/users/${userId}/register`;
+						console.log(`registering ${userId} for ${contestId} at ${url}`);
+						try {
+						    const responseText = await callApi('POST', url, null); 
+						    showAlert(responseText); 
+						    state.isUserRegistered = true;
+							state.currentPage = 'dashboard';
+						    state.registeredUserId = userId;
+						    state.contestId = contestId; 
+						    state.userId = userId; // Ensure state.userId is also updated
+						    showPage('dashboard', dashboardPage, registerPage); 
+							console.log(`loading contestant states`);
+						    await loadAllContestantStates(contestId, userId); // Await this to ensure problemMetadata and arenaState are loaded
+							console.log(`final initial state: ${JSON.stringify(state)}`)
+						    // After problemMetadata is loaded, initialize geminiOutput with empty target files
+						    if (state.problemMetadata && state.problemMetadata.targetPaths) {
+								console.log(`initializing gemini output`);
+						        state.geminiOutput = {}; // Clear previous (mock) artifacts
+						        let firstTargetPath = null;
+						        for (const fileName in state.problemMetadata.targetPaths) {
+									console.log(`initializing ${state.problemMetadata.targetPaths}`);
+						            state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
+						            if (firstTargetPath === null) {
+						                firstTargetPath = fileName;
+						            }
+						        }
+						        if (!state.activeTab && firstTargetPath) {
+						            state.activeTab = firstTargetPath;
+						        }
+						    }
+							console.log(`re-rendering`);
+						    renderUI(); // Render after full state initialization
+						    
+							console.log(`starting timers`);
+						    // Start the visual countdown timer for the contest if not already running
+						    // This interval now runs continuously for all dynamic UI updates
+						    if (!state.countdownIntervalId) {
+						        state.countdownIntervalId = setInterval(renderUI, 1000); 
+						    }
+							console.log(`completing regsitration`);
+
+
+						} catch (error) {
+							console.log(`Error registering: ${error}`);
+						    state.isUserRegistered = false; 
+						    state.registeredUserId = null;
+						    // Ensure intervals are cleared if registration fails
+						    if (state.countdownIntervalId) clearInterval(state.countdownIntervalId);
+						    state.countdownIntervalId = null;
+						    renderUI(); 
+						}					
+					});
+					
 		            registerUserBtn.addEventListener('click', async () => {
 		                const contestId = registerContestIdInput.value;
 		                const userId = registerUserIdInput.value;

@@ -1,6 +1,6 @@
 package com.terra.vibe.arena.rest;
 
-import com.terra.vibe.arena.api.AdminAPI; // Required for ContestantAPI constructor
+import com.terra.vibe.arena.api.AdminAPI;
 import com.terra.vibe.arena.api.ContestantAPI;
 import com.terra.vibe.arena.pojo.ArenaState;
 import com.terra.vibe.arena.pojo.PermanentState;
@@ -10,14 +10,15 @@ import com.terra.vibe.arena.pojo.transport.AIReply;
 import com.terra.vibe.arena.pojo.transport.PromptResponse;
 import com.terra.vibe.arena.pojo.transport.SubmitResponse;
 import com.terra.vibe.arena.pojo.transport.TestResponse;
-import javax.ws.rs.Consumes; // Changed from jakarta.ws.rs
-import javax.ws.rs.GET;    // Changed from jakarta.ws.rs
-import javax.ws.rs.POST;   // Changed from jakarta.ws.rs
-import javax.ws.rs.Path;   // Changed from jakarta.ws.rs
-import javax.ws.rs.PathParam; // Changed from jakarta.ws.rs
-import javax.ws.rs.Produces;  // Changed from jakarta.ws.rs
-import javax.ws.rs.core.MediaType; // Changed from jakarta.ws.rs
-import javax.ws.rs.core.Response; // Changed from jakarta.ws.rs
+import com.terra.vibe.arena.pojo.CurrentContest; // Added this import
+import javax.ws.rs.Consumes;
+import javax.ws.rs.GET;
+import javax.ws.rs.POST;
+import javax.ws.rs.Path;
+import javax.ws.rs.PathParam;
+import javax.ws.rs.Produces;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
 
 import java.io.IOException;
 
@@ -61,6 +62,32 @@ public class ContestantResource {
     }
 
     /**
+     * Retrieves the current or next upcoming contest.
+     * GET /api/contestant/contests/current
+     *
+     * @return A JSON object containing the current contest's name and start time,
+     * or a 404 Not Found response if no active or upcoming contest is found.
+     */
+    @GET
+    @Path("/contests/current")
+    public Response getCurrentContest() {
+        try {
+            CurrentContest result = adminAPI.getCurrentContest();
+            if (result != null) {
+                return Response.ok(result).build();
+            } else {
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity("No active or upcoming contest found.")
+                        .build();
+            }
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("Server error retrieving current contest: " + e.getMessage())
+                    .build();
+        }
+    }
+
+    /**
      * Retrieves the arena state for a specific user in a contest.
      * GET /api/contestant/contests/{contestId}/users/{userId}/arenaState
      * @param contestId The ID of the contest.
@@ -78,8 +105,8 @@ public class ContestantResource {
             return Response.ok(arenaState).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error retrieving arena state: " + e.getMessage())
-                           .build();
+                    .entity("Server error retrieving arena state: " + e.getMessage())
+                    .build();
         }
     }
 
@@ -122,8 +149,8 @@ public class ContestantResource {
             return Response.ok(problemState).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error retrieving problem state: " + e.getMessage())
-                           .build();
+                    .entity("Server error retrieving problem state: " + e.getMessage())
+                    .build();
         }
     }
 
@@ -144,8 +171,8 @@ public class ContestantResource {
             return Response.ok(permanentState).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error retrieving permanent state: " + e.getMessage())
-                           .build();
+                    .entity("Server error retrieving permanent state: " + e.getMessage())
+                    .build();
         }
     }
 
@@ -169,8 +196,8 @@ public class ContestantResource {
             return Response.ok(response).build();
         } catch (IOException | InterruptedException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error during prompt submission: " + e.getMessage())
-                           .build();
+                    .entity("Server error during prompt submission: " + e.getMessage())
+                    .build();
         }
     }
 
@@ -193,8 +220,8 @@ public class ContestantResource {
             return Response.ok(response).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error during test submission: " + e.getMessage())
-                           .build();
+                    .entity("Server error during test submission: " + e.getMessage())
+                    .build();
         }
     }
 
@@ -215,8 +242,8 @@ public class ContestantResource {
             return Response.ok(response).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error during submission: " + e.getMessage())
-                           .build();
+                    .entity("Server error during submission: " + e.getMessage())
+                    .build();
         }
     }
 }

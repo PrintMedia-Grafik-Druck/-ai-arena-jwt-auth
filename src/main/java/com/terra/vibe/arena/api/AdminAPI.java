@@ -1,5 +1,6 @@
 package com.terra.vibe.arena.api;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Hashtable;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -17,6 +19,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.terra.vibe.arena.persistence.Persistence;
 import com.terra.vibe.arena.pojo.ArenaState;
 import com.terra.vibe.arena.pojo.ContestState;
+import com.terra.vibe.arena.pojo.CurrentContest;
 import com.terra.vibe.arena.pojo.PermanentState;
 import com.terra.vibe.arena.pojo.ProblemMetadata;
 import com.terra.vibe.arena.pojo.ProblemState;
@@ -69,7 +72,62 @@ public class AdminAPI {
 		contestantAPIs.put(contestId, ca);
 	}
 
-	public ContestState getContestState(String contestId) throws IOException {
+	public CurrentContest getCurrentContest() throws IOException {
+		Map<String, ContestState> allContests = getAllContestStates(); 
+		ContestState result = null;
+		String name = null;
+		// return active
+		for (String cid : allContests.keySet()) {
+			ContestState cs = allContests.get(cid);
+			if (cs.active()) { name = cid; result = cs; break; }
+		}
+		// or return next contest starting within 30 days
+		if (result == null) {
+			long now = System.currentTimeMillis();
+			long next = now + 1000 * 60 * 60 * 24 * 30; // month max
+			for (String cid : allContests.keySet()) {
+				ContestState cs = allContests.get(cid);
+				if (cs.startTimeMillis >= now && cs.startTimeMillis <= next) { name = cid; next = cs.startTimeMillis; result = cs; break; }
+			}			
+		}
+		if (result == null) return null;
+		CurrentContest cc = new CurrentContest();
+		cc.contestName = name;
+		cc.startTime = result.startTimeMillis;
+		return cc;
+	}
+	
+    /**
+     * Retrieves the ContestState for all contests by reading their respective
+     * folders.
+     *
+     * @return A List of ContestState objects for all found contests.
+     * @throws IOException 
+     */
+    private Map<String, ContestState> getAllContestStates() throws IOException {
+        Map<String, ContestState> allContests = new HashMap<>();
+        File contestsFolder = new File(root + "/contests");
+
+        // Check if the contests directory exists and is a directory
+        if (contestsFolder.exists() && contestsFolder.isDirectory()) {
+            File[] contestFolders = contestsFolder.listFiles(File::isDirectory);
+            
+            if (contestFolders != null) {
+                for (File folder : contestFolders) {
+                    String contestId = folder.getName();
+                    ContestState state = getContestState(contestId);
+                    allContests.put(contestId, state);
+                }
+            }
+        } else {
+            System.err.println("Contests directory not found at: " + contestsFolder.getAbsolutePath());
+            throw new IOException("Contests directory not found at: " + contestsFolder.getAbsolutePath());
+        }
+
+        return allContests;
+    }
+
+    public ContestState getContestState(String contestId) throws IOException {
 		String folder = root + "/contests/" + contestId;
 		Persistence p = Persistence.getInstance(folder);
 		return p.cp.loadContestState();
@@ -104,6 +162,7 @@ public class AdminAPI {
 						try {
 							String content = Files.readString(filePath);
 							String relativePath = folderPath.relativize(filePath).toString().replace("\\", "/");
+							System.out.println("Putting " + relativePath);
 							fileContents.put(relativePath, content);
 						} catch (IOException e) {
 							System.err.println("Failed to read file: " + filePath);
@@ -146,7 +205,8 @@ public class AdminAPI {
         return Files.readString(fullPath);
     }
     
-	public void registerUser(String contestId, String userId) throws IOException {
+	public boolean registerUser(String contestId, String userId) throws IOException {
+		boolean alreadyRegistered = false;
 		String folder = root + "/contests/" + contestId;
 		Persistence p = Persistence.getInstance(folder);
 		ContestState cs = p.cp.loadContestState();
@@ -157,12 +217,17 @@ public class AdminAPI {
 			user.lastName = userId;
 			if (cs.registeredUsers == null) cs.registeredUsers = new ArrayList<User>();
 			if (cs.registeredUsers.contains(user)) {
-				removeUser(user, folder);
-				cs.registeredUsers.remove(user);
+				alreadyRegistered = true;
+				// deprecating all this to simply return data because you are
+				// just joining the contest and already registered
+				
+				// removeUser(user, folder);
+				//cs.registeredUsers.remove(user);
 				// later do this
 				//throw new IllegalStateException("Cannot register after contest starts");				
+			} else {
+				cs.registeredUsers.add(user);
 			}
-			cs.registeredUsers.add(user);
 			p.cp.saveContestState(cs);
 			ArenaState as = contestantAPIs.get(contestId).getUntouchedTimeBasedArenaState();
 			ProblemState prs = contestantAPIs.get(contestId).getUntouchedTimeBasedProblemState();
@@ -173,6 +238,7 @@ public class AdminAPI {
 		} else {
 			throw new IllegalStateException("Cannot register after contest starts");
 		}
+		return alreadyRegistered;
 	}
 
     public void removeUser(User user, String rootFolder) {
