@@ -12,4 +12,14 @@ public class ContestState {
 	public long endTimeMillis;
 	public List<User> registeredUsers;
 	public ProblemMetadata problemMetadata;
+	
+	public String toString() {
+		return "" + 
+				"Contest State:\n" +
+				"startTime: " + startTimeMillis + "\n" +
+				"startTime: " + startTimeMillis + "\n" +
+				"(Starts in): " + (startTimeMillis - System.currentTimeMillis()) + "\n" +
+				"Num Users: " + (registeredUsers==null?0:registeredUsers.size()) + "\n" +
+				"Problem: " + problemMetadata + "\n";				
+	}
 }

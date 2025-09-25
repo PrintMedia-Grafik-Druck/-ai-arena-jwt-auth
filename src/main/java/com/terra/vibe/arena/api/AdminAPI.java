@@ -77,19 +77,33 @@ public class AdminAPI {
 		ContestState result = null;
 		String name = null;
 		// return active
+		System.out.println("Getting all states for contests");
 		for (String cid : allContests.keySet()) {
 			ContestState cs = allContests.get(cid);
-			if (cs.active()) { name = cid; result = cs; break; }
+			System.out.println("Getting state for contest " + cid);
+			if (cs.active()) { 
+				System.out.println("Found an active contest: " + cid);
+				name = cid; result = cs; break; 
+			}
 		}
 		// or return next contest starting within 30 days
 		if (result == null) {
+			System.out.println("No active contest found. Looking for future contest.");
 			long now = System.currentTimeMillis();
-			long next = now + 1000 * 60 * 60 * 24 * 30; // month max
+			long next = now + 1000L * 60L * 60L * 24L * 30L; // month max
 			for (String cid : allContests.keySet()) {
+				System.out.println("Getting state for contest " + cid);
 				ContestState cs = allContests.get(cid);
-				if (cs.startTimeMillis >= now && cs.startTimeMillis <= next) { name = cid; next = cs.startTimeMillis; result = cs; break; }
+				System.out.println("Now      : " + now);
+				System.out.println("StartTime: " + cs.startTimeMillis);
+				System.out.println("Next     : " + next);
+				if (cs.startTimeMillis >= now && cs.startTimeMillis <= next) { 
+					System.out.println("Found a future contest: " + cid);
+					name = cid; next = cs.startTimeMillis; result = cs; break; 
+				}
 			}			
 		}
+		System.out.println("Current Contest is " + result);
 		if (result == null) return null;
 		CurrentContest cc = new CurrentContest();
 		cc.contestName = name;
@@ -115,8 +129,14 @@ public class AdminAPI {
             if (contestFolders != null) {
                 for (File folder : contestFolders) {
                     String contestId = folder.getName();
+                	System.out.println("Getting contest state for contestId " + contestId);
                     ContestState state = getContestState(contestId);
-                    allContests.put(contestId, state);
+                    if (state != null) {
+                    	System.out.println("Found contest state for contestId " + contestId + ":\n" + state);
+                    	allContests.put(contestId, state);
+                    } else {
+                    	System.out.println("No contest state found for contestId " + contestId);
+                    }
                 }
             }
         } else {

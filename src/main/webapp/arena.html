@@ -742,6 +742,10 @@
          */
         const renderEditorContent = () => {
             if (!editorContent) return; 
+			if (!state) return;
+			if (!state.geminiOutput) return;
+			if (!state.activeTab) return;
+			
 			let content;
 			if (state.geminiOutput[state.activeTab]) {		
 	            content = state.geminiOutput ? (state.geminiOutput[state.activeTab] || '') : ''; // Fallback to empty string
@@ -933,7 +937,7 @@
 				const dynamicMillisSinceStart = state.serverAsOfMillisSinceStart + clientTimeSinceLastArenaStateFetch;
 				const elapsedContestTime = (Math.max(0, dynamicMillisSinceStart) / 1000).toFixed(0) + ' s';
 								
-				const howLong = state.contestState.endTimeMillis/1000 = elapsedContestTime;
+				const howLong = state.contestState.endTimeMillis/1000 - elapsedContestTime;
 				const timeoutId = setTimeout(() => {
 				    console.log('setting popup');
 			  		showAlert(`${contestId} Has Ended`);
@@ -1048,7 +1052,7 @@
 					    try {
 					        await callApi('POST', url, null);
 					        showAlert(`Successfully registered user ${userId} for contest ${contestId}.`);
-					        await processContestEntry(contestId, userId);
+					        //await processContestEntry(contestId, userId);
 					    } catch (error) {
 					        console.error(`Error registering: ${error}`);
 					        showAlert(`Failed to register user: ${error.message}`);
