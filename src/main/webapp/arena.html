@@ -922,7 +922,9 @@
 
 //			console.log("checking for active contest");
             // Disable prompt, test, submit buttons if contest is not active
-            if (generateBtn) generateBtn.disabled = state.isLoading || !state.isContestActive;
+            if (generateBtn) {
+				generateBtn.disabled = state.isLoading || !state.isContestActive || promptsUsed <= 0;
+			}
             if (testBtn) testBtn.disabled = state.isLoading || !state.isContestActive;
             if (submitBtn) submitBtn.disabled = state.isLoading || !state.isContestActive;
 
