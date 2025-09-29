@@ -706,24 +706,30 @@
         const renderEditorTabs = () => {
             if (!outputTabsContainer) return; 
 
+			console.log('rendering editor tabs');
             let filesToDisplay = Object.keys(state.geminiOutput ?? {});
 
             // If geminiOutput is empty, populate from problemMetadata.targetPaths for initial view
             if (filesToDisplay.length === 0 && state.problemMetadata && state.problemMetadata.targetPaths) {
+				console.log('No files yet');
                 filesToDisplay = Object.keys(state.problemMetadata.targetPaths);
                 // Ensure initial activeTab is set if geminiOutput was empty but targetPaths exist
                 if (!state.activeTab && filesToDisplay.length > 0) {
-                    state.activeTab = filesToDisplay[0];
+                    state.activeTab = state.gemini;//filesToDisplay[0];
                 }
             }
 
-			outputTabsContainer.innerHTML += `
-			                    <button class="flex items-center gap-2 py-2 px-4 border-r border-gray-700 transition-colors text-purple-400 border-b-2 border-purple-400">
+			console.log('Adding gemini tab');
+			const isActiveG = state.activeTab === 'Gemini Response';
+			const activeClassesG = isActiveG ? 'text-purple-400 border-b-2 border-purple-400' : 'text-gray-400 hover:text-white';
+			outputTabsContainer.innerHTML = `
+			                    <button class="flex items-center gap-2 py-2 px-4 border-r border-gray-700 transition-colors ${activeClassesG}">
 			                        <i data-lucide="file-text" class="w-4 h-4"></i>
 			                        <span>Gemini Response</span>
 			                    </button>
 			                `;
             outputTabsContainer.innerHTML += filesToDisplay.map(fileName => {
+				console.log(`adding ${fileName} tab`);
                 const isActive = state.activeTab === fileName;
                 const activeClasses = isActive ? 'text-purple-400 border-b-2 border-purple-400' : 'text-gray-400 hover:text-white';
                 const icon = fileName.endsWith('.js') || fileName.endsWith('.java') || fileName.endsWith('.py') ? 'file-code' : 'file-text';
@@ -920,10 +926,13 @@
 //			console.log("rendering button layout");
             updateButtonLayout();
 
+			const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
+
 //			console.log("checking for active contest");
             // Disable prompt, test, submit buttons if contest is not active
             if (generateBtn) {
-				generateBtn.disabled = state.isLoading || !state.isContestActive || promptsUsed <= 0;
+				console.log(`value of promptsUsed = ${promptsUsed}`);
+				generateBtn.disabled = (state.isLoading || !state.isContestActive) && (promptsUsed <= state.cMaxPrompts);
 			}
             if (testBtn) testBtn.disabled = state.isLoading || !state.isContestActive;
             if (submitBtn) submitBtn.disabled = state.isLoading || !state.isContestActive;
