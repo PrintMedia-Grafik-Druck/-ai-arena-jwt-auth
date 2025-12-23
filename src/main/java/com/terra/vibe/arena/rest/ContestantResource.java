@@ -2,6 +2,7 @@ package com.terra.vibe.arena.rest;
 
 import com.terra.vibe.arena.api.AdminAPI;
 import com.terra.vibe.arena.api.ContestantAPI;
+import com.terra.vibe.arena.config.ArenaConfig;
 import com.terra.vibe.arena.pojo.ArenaState;
 import com.terra.vibe.arena.pojo.PermanentState;
 import com.terra.vibe.arena.pojo.ProblemMetadata;
@@ -35,8 +36,6 @@ public class ContestantResource {
     // or managed as singletons for efficiency and proper lifecycle.
     // For this example, we'll create them per request or use a simplified approach.
     private final AdminAPI adminAPI;
-    // Assuming 'root' path is fixed for all ContestantAPI instances here or managed globally.
-    private static final String ROOT_PATH = "/home/synweb/arena"; // Consistent with AdminAPI default
     // Assuming a default/dummy ArenaState config for ContestantAPI initialization
     private final ArenaState DEFAULT_ARENA_CONFIG = new ArenaState();
 
@@ -58,7 +57,8 @@ public class ContestantResource {
         // This instantiates ContestantAPI for each request, which might not be optimal
         // depending on ContestantAPI's internal state/resource usage.
         // For a simple demo, it's acceptable.
-        return new ContestantAPI(adminAPI, ROOT_PATH, contestId, DEFAULT_ARENA_CONFIG);
+        // Uses ArenaConfig to get the root path instead of hardcoded value
+        return new ContestantAPI(adminAPI, ArenaConfig.getDataRoot(), contestId, DEFAULT_ARENA_CONFIG);
     }
 
     /**

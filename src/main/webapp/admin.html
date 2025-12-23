@@ -101,7 +101,7 @@
                     id="sourceDirInput"
                     name="sourceDirInput"
                     class="block w-full flex-1 rounded-md bg-gray-700 text-gray-100 border-gray-600 focus:border-blue-500 focus:ring-blue-500 sm:text-sm p-3"
-                    value="C:\Users\adamm\apache-tomcat-9.0.99-windows-x64\apache-tomcat-9.0.99\bin\lambda-warmer-project"
+                    placeholder="Loading from configuration..."
                     readonly
                 />
             </div>
@@ -118,7 +118,7 @@
                 <div>
                     <label for="contestStartTime" class="block text-sm font-medium text-gray-400 mb-1">Start Time (ms from epoch):</label>
                     <input type="number" id="contestStartTime" value="" class="input-field mb-4">
-                    <p class="text-xs text-gray-500 mt-1">Leave empty for 1 min from now</p>
+                    <p class="text-xs text-gray-500 mt-1">Leave empty for 65 sec from now (min 60 sec required)</p>
                 </div>
                 <div>
                     <label for="contestLength" class="block text-sm font-medium text-gray-400 mb-1">Length (ms):</label>
@@ -126,16 +126,7 @@
                 </div>
                 <div>
                     <label for="problemMetadata" class="block text-sm font-medium text-gray-400 mb-1">Problem Metadata (JSON string):</label>
-                    <textarea id="problemMetadata" class="input-field h-24 resize-y">					{
-					    "srcFolder": "C:/Users/adamm/apache-tomcat-9.0.99-windows-x64/apache-tomcat-9.0.99/bin/lambda-warmer-project",
-					    "problemName": "AWS Lambda Management Challenge",
-					    "problemStatement": "\n# AWS Lambda Management Challenge\n\n## Problem Description\n\nYour task is to write a Java class, `LambdaManager.java`, that interacts with the AWS Lambda API to perform specific management operations. This challenge focuses on creating, updating, and deleting Lambda functions, as well as managing their permissions.\n\nThe `LambdaManager` class will need to provide methods for the following functionalities:\n\n1.  **Create Lambda Function**: A method that takes parameters such as function name, runtime, handler, and an S3 bucket/key for the deployment package. It should return the ARN of the created function.\n2.  **Update Lambda Function Code**: A method that updates the code of an existing Lambda function, specified by its name, using a new deployment package from S3.\n3.  **Update Lambda Function Configuration**: A method to update configuration details like memory, timeout, or environment variables for an existing Lambda function.\n4.  **Delete Lambda Function**: A method that removes a Lambda function given its name.\n5.  **Add Permission to Lambda Function**: A method to add a resource-based policy to a Lambda function, allowing a specified AWS service (e.g., S3, SNS) to invoke it.\n6.  **Remove Permission from Lambda Function**: A method to remove a previously added permission statement from a Lambda function.\n\n## Constraints\n\n* You must use the AWS SDK for Java.\n* Assume appropriate IAM roles and permissions are configured for your application to interact with Lambda.\n* Error handling should be robust, catching AWS-specific exceptions and providing informative messages.\n* The deployment package will always be provided via an S3 bucket and key.\n\n## Deliverables\n\nYou will submit the `LambdaManager.java` file. The solution should be self-contained within this single file.\n",
-					    "targetPaths": {
-					        "LambdaManager.java": "src/main/java/com/example/lambda"
-					    },
-					    "testCommand": "c:/Users/adamm/apache-maven-3.9.9-bin/apache-maven-3.9.9/bin/mvn.cmd clean package",
-					    "tester": null
-					}</textarea>
+                    <textarea id="problemMetadata" class="input-field h-24 resize-y" placeholder="Loading from configuration..."></textarea>
                 </div>
             </div>
             <div class="mt-6 flex justify-center">
@@ -159,8 +150,20 @@
     </div>
 
     <script>
-        // API Base URL
-        const API_BASE_URL = 'http://24.196.194.44:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
+        /**
+         * Automatically deduce the API base URL from the current page location.
+         * Extracts: protocol, host (hostname:port), and context path (first segment of pathname).
+         * Example: http://localhost:8080/vibe-coder-poc/admin.html -> http://localhost:8080/vibe-coder-poc/api/
+         */
+        function getApiBaseUrl() {
+            const { protocol, host, pathname } = window.location;
+            // Extract the context path (e.g., "/vibe-coder-poc" from "/vibe-coder-poc/admin.html")
+            const contextPath = pathname.substring(0, pathname.indexOf('/', 1)) || '';
+            return `${protocol}//${host}${contextPath}/api/`;
+        }
+
+        // Automatically deduced API Base URL
+        let API_BASE_URL = getApiBaseUrl();
 
         // --- DOM Elements ---
         const adminContestIdInput = document.getElementById('adminContestId');
@@ -172,7 +175,10 @@
         const getPermanentStatesBtn = document.getElementById('getPermanentStatesBtn');
         const contestStateOutput = document.getElementById('contestStateOutput');
         const permanentStatesOutput = document.getElementById('permanentStatesOutput');
-        const sourceDirInput = document.getElementById('sourceDirInput'); // Added for the new input
+        const sourceDirInput = document.getElementById('sourceDirInput');
+
+        // --- Configuration State ---
+        let adminConfig = null;
 
         // --- Utility Functions ---
         function showAlert(message) {
@@ -251,12 +257,56 @@
          */
         const initializeDefaultInputValues = () => {
             if (!contestStartTimeInput.value) {
-                contestStartTimeInput.value = Date.now() + 60000; // 1 minute from now
+                contestStartTimeInput.value = Date.now() + 65000; // 65 seconds from now for safety margin
             }
         };
 
+        /**
+         * Loads admin configuration from the backend.
+         */
+        async function loadAdminConfig() {
+            try {
+                const response = await fetch(`${API_BASE_URL}admin/config`);
+                if (!response.ok) {
+                    throw new Error(`Failed to load config: ${response.status}`);
+                }
+                adminConfig = await response.json();
+
+                // Update API base URL if provided
+                if (adminConfig.apiBaseUrl) {
+                    API_BASE_URL = adminConfig.apiBaseUrl;
+                }
+
+                // Populate form fields with config values
+                if (adminConfig.problemSourceDirectory) {
+                    sourceDirInput.value = adminConfig.problemSourceDirectory;
+                }
+
+                // Build problem metadata JSON from config
+                if (adminConfig.problemSourceDirectory || adminConfig.problemName) {
+                    const metadata = {
+                        srcFolder: adminConfig.problemSourceDirectory || '',
+                        problemName: adminConfig.problemName || '',
+                        problemStatement: adminConfig.problemDescription || '',
+                        targetPaths: adminConfig.targetPaths || {},
+                        testCommand: adminConfig.testCommand || 'mvn clean package',
+                        tester: null
+                    };
+                    problemMetadataInput.value = JSON.stringify(metadata, null, 4);
+                }
+
+                console.log('Admin configuration loaded successfully:', adminConfig);
+            } catch (error) {
+                console.error('Error loading admin configuration:', error);
+                showAlert('Warning: Could not load configuration from server. Using default values.');
+            }
+        }
+
         // --- Event Listeners ---
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Load configuration first
+            await loadAdminConfig();
+            // Then initialize default values
             initializeDefaultInputValues();
         });
 
@@ -269,9 +319,21 @@
 			console.log(`source folder should be ${sourceDirInput.value}`);
 			problemMetadata.srcFolder = sourceDirInput.value;
 
+            // Always use a fresh timestamp to ensure it's at least 65 seconds in the future
+            // This prevents timing issues if the user waits before clicking the button
             if (!startTime) {
-                startTime = (Date.now() + 60000).toString();
+                startTime = (Date.now() + 65000).toString();
                 contestStartTimeInput.value = startTime;
+            } else {
+                // If a value was pre-filled, verify it's still far enough in the future
+                const startTimeNum = parseInt(startTime);
+                const minRequiredTime = Date.now() + 60000;
+                if (startTimeNum < minRequiredTime) {
+                    // Update to a safe value 65 seconds in the future
+                    startTime = (Date.now() + 65000).toString();
+                    contestStartTimeInput.value = startTime;
+                    console.log('Start time was too close, updated to:', new Date(parseInt(startTime)));
+                }
             }
             const url = `admin/contests/${contestId}/new?startTime=${startTime}&length=${length}&problemMetadata=${encodeURIComponent(problemMetadata)}`;
             console.log(`Creating contest with url ${url}`);

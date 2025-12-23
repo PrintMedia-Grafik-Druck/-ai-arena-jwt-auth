@@ -1,6 +1,8 @@
 package com.terra.vibe.arena.rest;
 
 import com.terra.vibe.arena.api.AdminAPI;
+import com.terra.vibe.arena.config.AdminConfigLoader;
+import com.terra.vibe.arena.pojo.AdminConfig;
 import com.terra.vibe.arena.pojo.ContestState;
 import com.terra.vibe.arena.pojo.PermanentState;
 import com.terra.vibe.arena.pojo.User;
@@ -181,6 +183,24 @@ public class AdminResource {
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                            .entity("Server error retrieving permanent states: " + e.getMessage())
+                           .build();
+        }
+    }
+
+    /**
+     * Retrieves admin configuration from properties file.
+     * GET /api/admin/config
+     * @return AdminConfig object containing default values for admin interface.
+     */
+    @GET
+    @Path("/config")
+    public Response getAdminConfig() {
+        try {
+            AdminConfig config = AdminConfigLoader.loadConfig();
+            return Response.ok(config).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                           .entity("Server error loading admin configuration: " + e.getMessage())
                            .build();
         }
     }

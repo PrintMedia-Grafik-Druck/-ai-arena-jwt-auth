@@ -1,7 +1,24 @@
 import { showAlert } from './globals.js';
 
-//const API_BASE_URL = 'http://localhost:8080/vibe-coder-poc/api/'; 
-const API_BASE_URL = 'http://24.196.194.44:8080/vibe-coder-poc/api/'; // <--- CONFIGURE THIS!
+/**
+ * Automatically deduce the API base URL from the current page location.
+ * Extracts: protocol, host (hostname:port), and context path from pathname.
+ * Handles multi-level paths correctly by removing the filename and keeping the directory structure.
+ *
+ * Examples:
+ *   http://localhost:8080/vibe-coder-poc/arena.html -> http://localhost:8080/vibe-coder-poc/api/
+ *   http://localhost:8080/a/b/c/index.html -> http://localhost:8080/a/b/c/api/
+ *   http://localhost:8080/app/pages/admin/dashboard.html -> http://localhost:8080/app/pages/admin/api/
+ */
+function getApiBaseUrl() {
+    const { protocol, host, pathname } = window.location;
+    // Extract the directory path by removing the filename (everything after the last '/')
+    const lastSlashIndex = pathname.lastIndexOf('/');
+    const contextPath = lastSlashIndex > 0 ? pathname.substring(0, lastSlashIndex) : '';
+    return `${protocol}//${host}${contextPath}/api/`;
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 /**
  * Generic function to make API calls.

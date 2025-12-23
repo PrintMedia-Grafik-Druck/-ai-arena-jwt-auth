@@ -134,7 +134,7 @@ describe('generateFileTreeHtml', () => {
         for (const [fileName, iconName] of Object.entries(expectedFileIcons)) {
             // This regular expression specifically looks for the `data-lucide` attribute
             // on the SVG element and ensures it's directly associated with the correct filename.
-            const regex = new RegExp(`<i>.*?<span>${fileName}</span>`, 's');
+            const regex = new RegExp(`<i data-lucide="${iconName}".*?</i>\\s*<span>${fileName}</span>`, 's');
             expect(html).toMatch(regex);
         }
     });

@@ -12,16 +12,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const buildOutputDisplay = document.getElementById('buildOutput');
     const instructionsDisplay = document.getElementById('instructions');
 
-    // ------------------------- API Endpoints -------------------------
-    const API_PROJECT_URL = '/vibe-coder-poc/api/project';
-    const API_GENERATE_URL = '/vibe-coder-poc/api/generate';
-    const API_PROJECT_FILE_URL = '/vibe-coder-poc/api/project/file';
-    const API_PROJECT_SUBMIT_URL = '/vibe-coder-poc/api/project/submit';
-    const API_INSTRUCTIONS_URL = '/vibe-coder-poc/api/instructions';
+    // ------------------------- API Configuration -------------------------
+    /**
+     * Dynamically determine the API base path from the current page location.
+     * This allows the application to work under any deployment context path.
+     * Removes the filename from the pathname to get the directory, then appends 'api'.
+     */
+    function getApiBasePath() {
+        const pathname = window.location.pathname;
+        const lastSlashIndex = pathname.lastIndexOf('/');
+        const contextPath = lastSlashIndex > 0 ? pathname.substring(0, lastSlashIndex) : '';
+        return `${contextPath}/api`;
+    }
+
+    const API_BASE = getApiBasePath();
 
     // ------------------------- State Variables -------------------------
     let promptCount = 0;
     const startTime = new Date();
+    let contestId = null;
+    let userId = 'user123'; // Default user ID
+    let lastAIReply = null; // Store the last AI reply for testing
 
     // ------------------------- Helper Functions -------------------------
 
@@ -33,8 +44,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const options = {
             method,
             headers,
-            body,
         };
+
+        if (body !== null) {
+            options.body = body;
+        }
 
         const response = await fetch(url, options);
         if (!response.ok) {
@@ -42,6 +56,36 @@ document.addEventListener('DOMContentLoaded', () => {
             throw new Error(`HTTP error! status: ${response.status}, message: ${message}`);
         }
         return response;
+    }
+
+    async function initializeContest() {
+        try {
+            const response = await fetchData(`${API_BASE}/contestant/contests/current`);
+            const currentContest = await response.json();
+            contestId = currentContest.contestId;
+            console.log('Current contest:', contestId);
+
+            // Load problem metadata to show instructions
+            await loadProblemMetadata();
+        } catch (error) {
+            console.error('Error loading current contest:', error);
+            instructionsDisplay.value = 'Error: No active contest found. Please create a contest using the admin interface.';
+        }
+    }
+
+    async function loadProblemMetadata() {
+        if (!contestId) {
+            instructionsDisplay.value = 'No active contest.';
+            return;
+        }
+        try {
+            const response = await fetchData(`${API_BASE}/contestant/problem/metadata/${contestId}`);
+            const metadata = await response.json();
+            instructionsDisplay.value = metadata.description || 'No instructions available.';
+        } catch (error) {
+            console.error('Error loading problem metadata:', error);
+            instructionsDisplay.value = 'Error loading instructions.';
+        }
     }
 
     function displayError(container, message) {
@@ -59,140 +103,61 @@ document.addEventListener('DOMContentLoaded', () => {
     // ------------------------- Project Structure Functions -------------------------
 
     async function fetchProjectStructure() {
+        if (!contestId) {
+            displayError(projectFilesContainer, 'No active contest. Cannot load project structure.');
+            return;
+        }
+
         clearContent(projectFilesContainer);
         projectFilesContainer.textContent = 'Loading project structure...';
         clearContent(fileContentContainer);
+
         try {
-            const response = await fetchData(API_PROJECT_URL);
+            const response = await fetchData(`${API_BASE}/admin/contests/${contestId}/srcContents`);
             const data = await response.json();
             console.log('Project structure:', data);
-            renderProjectTree(data, projectFilesContainer);
+            renderProjectStructure(data, projectFilesContainer);
         } catch (error) {
             displayError(projectFilesContainer, `Error fetching project structure: ${error.message}`);
         }
     }
 
-	function renderProjectTree(data, container) {
-	    clearContent(container);
-	    if (!data || data.length === 0) {
-	        container.textContent = "Project is empty or structure could not be loaded.";
-	        console.log("No data or empty data for project tree."); // DEBUG
-	        return;
-	    }
+    function renderProjectStructure(filesObject, container) {
+        clearContent(container);
+        if (!filesObject || Object.keys(filesObject).length === 0) {
+            container.textContent = "Project is empty or structure could not be loaded.";
+            return;
+        }
 
-	    console.log("--- Starting renderProjectTree ---"); // DEBUG
-	    console.log("Raw data received:", data); // DEBUG
+        const ul = document.createElement('ul');
+        const filePaths = Object.keys(filesObject).sort();
 
-	    // 1. Create a map for quick lookup of all items by their path
-	    const itemMap = new Map();
-	    data.forEach(item => {
-	        itemMap.set(item.path, {
-	            name: item.name,
-	            path: item.path,
-	            directory: item.directory,
-	            children: item.directory ? [] : null // Initialize children array for directories
-	        });
-	    });
-	    console.log("itemMap populated:", Array.from(itemMap.keys())); // DEBUG
+        filePaths.forEach(filePath => {
+            const li = document.createElement('li');
+            li.textContent = filePath;
+            li.classList.add('file');
+            li.addEventListener('click', () => loadFileContent(filePath));
+            ul.appendChild(li);
+        });
 
-	    // 2. Define the project root name (must match your Java constant)
-	    const PROJECT_ROOT_NAME = "lambda-warmer-project";
+        container.appendChild(ul);
+    }
 
-	    // **IMPORTANT POTENTIAL FIX:**
-	    // 3. Create a virtual root node to hold top-level items
-	    //    Its path needs to be empty string for items like "pom.xml" and "src" to match as children.
-	    const virtualRootNode = {
-	        name: PROJECT_ROOT_NAME,
-	        path: '', // <<<<<<< --- KEY CHANGE HERE --- >>>>>>>
-	        directory: true,
-	        children: []
-	    };
-	    console.log("Initial virtualRootNode:", virtualRootNode); // DEBUG
-
-	    // 4. Link children to their parents
-	    itemMap.forEach(item => {
-	        console.log(`Processing item for linking: ${item.name} (Path: ${item.path})`); // DEBUG
-	        const parts = item.path.split('/');
-
-	        let parentPath;
-	        if (parts.length === 1) { // This is a top-level item like "pom.xml" or "src"
-	            parentPath = ''; // Its parent is the virtual root, which has an empty path
-	        } else {
-	            parentPath = parts.slice(0, -1).join('/'); // Get the path of the actual parent directory
-	        }
-	        console.log(`  Calculated parentPath: '${parentPath}'`); // DEBUG
-
-	        let parentNode;
-	        if (parentPath === '') {
-	            parentNode = virtualRootNode;
-	        } else {
-	            parentNode = itemMap.get(parentPath);
-	        }
-
-	        if (parentNode && parentNode.children) {
-	            parentNode.children.push(item);
-	            console.log(`  Successfully added '${item.name}' to parent '${parentNode.name}'. Parent now has ${parentNode.children.length} children.`); // DEBUG
-	        } else if (parentNode) {
-	            console.warn(`  Parent node '${parentPath}' found for '${item.path}' but it's not a directory (or children is null).`); // DEBUG
-	        } else {
-	            console.warn(`  Parent node '${parentPath}' not found in itemMap for '${item.path}'.`); // DEBUG
-	        }
-	    });
-
-	    console.log("Final virtualRootNode after linking:", virtualRootNode); // DEBUG
-	    console.log("Children of virtualRootNode:", virtualRootNode.children); // DEBUG
-
-	    // 5. Recursive function to render the tree starting from a given node
-	    function renderNode(currentNode, parentUlElement) {
-	        console.log(`renderNode called for: '${currentNode.name}' (Path: '${currentNode.path}')`); // DEBUG
-	        console.log(`  Children to process:`, currentNode.children); // DEBUG
-
-	        if (!currentNode.children || currentNode.children.length === 0) {
-	            console.log(`  No children or not a directory for '${currentNode.name}'. Returning.`); // DEBUG
-	            return;
-	        }
-
-	        // Sort children: directories first, then alphabetically
-	        const sortedChildren = currentNode.children.sort((a, b) => {
-	            if (a.directory && !b.directory) return -1;
-	            if (!a.directory && b.directory) return 1;
-	            return a.name.localeCompare(b.name);
-	        });
-
-	        sortedChildren.forEach(item => {
-	            console.log(`  Rendering item: '${item.name}' (Path: '${item.path}')`); // DEBUG
-	            const li = document.createElement('li');
-	            li.textContent = item.name;
-	            li.dataset.path = item.path;
-
-	            if (item.directory) {
-	                li.classList.add('directory');
-	                const childUl = document.createElement('ul');
-	                renderNode(item, childUl); // Recurse
-	                li.appendChild(childUl);
-	            } else { // It's a file
-	                li.classList.add('file');
-	                li.addEventListener('click', () => loadFileContent(item.path));
-	            }
-	            parentUlElement.appendChild(li);
-	        });
-	        console.log(`Finished rendering children for: '${currentNode.name}'`); // DEBUG
-	    }
-
-	    // 6. Start rendering by passing the 'virtualRootNode' and the initial 'container' ul
-	    const rootUl = document.createElement('ul');
-	    container.appendChild(rootUl);
-	    console.log("Calling renderNode with virtualRootNode and rootUl..."); // DEBUG
-	    renderNode(virtualRootNode, rootUl);
-	    console.log("--- Finished renderProjectTree ---"); // DEBUG
-	}
-	
-	
     async function loadFileContent(filePath) {
+        if (!contestId) {
+            displayError(fileContentContainer, 'No active contest.');
+            return;
+        }
+
         clearContent(fileContentContainer);
         fileContentContainer.textContent = 'Loading file content...';
         try {
-            const response = await fetchData(`${API_PROJECT_FILE_URL}?path=${encodeURIComponent(filePath)}`);
+            const response = await fetchData(
+                `${API_BASE}/admin/contests/${contestId}/srcFile`,
+                'POST',
+                filePath,
+                'text/plain'
+            );
             const content = await response.text();
             fileContentContainer.textContent = content;
         } catch (error) {
@@ -203,19 +168,48 @@ document.addEventListener('DOMContentLoaded', () => {
     // ------------------------- Gemini Prompt Handling -------------------------
 
     sendPromptBtn.addEventListener('click', async () => {
+        if (!contestId) {
+            alert('No active contest. Please wait for contest to load or create one.');
+            return;
+        }
+
         const geminiPrompt = geminiPromptInput.value.trim();
         if (!geminiPrompt) {
             alert('Please enter a prompt for Gemini.');
             return;
         }
+
         promptCount++;
-        clearContent(geminiResponseOutput); // Clear previous response
-        geminiResponseOutput.value = 'Loading response...'; // Indicate loading
+        clearContent(geminiResponseOutput);
+        geminiResponseOutput.value = 'Loading response...';
 
         try {
-            const response = await fetchData(API_GENERATE_URL, 'POST', geminiPrompt, 'text/plain');
-            const generatedCode = await response.text();
-            geminiResponseOutput.value = generatedCode;
+            const response = await fetchData(
+                `${API_BASE}/contestant/contests/${contestId}/users/${userId}/prompt`,
+                'POST',
+                geminiPrompt,
+                'text/plain'
+            );
+            const promptResponse = await response.json();
+
+            // Store the AI reply for testing
+            lastAIReply = promptResponse.reply;
+
+            // Display the reply text
+            geminiResponseOutput.value = promptResponse.reply.text || 'No response text';
+
+            // Display artifacts info if available
+            if (promptResponse.reply.artifacts && Object.keys(promptResponse.reply.artifacts).length > 0) {
+                geminiResponseOutput.value += '\n\n--- Generated Files ---\n';
+                for (const [fileName, content] of Object.entries(promptResponse.reply.artifacts)) {
+                    geminiResponseOutput.value += `\n${fileName}:\n${content}\n`;
+                }
+            }
+
+            // Update score display
+            if (promptResponse.arenaState) {
+                scoreDisplay.textContent = `Score: ${promptResponse.arenaState.score} | Prompts Used: ${promptResponse.arenaState.promptsUsed}`;
+            }
         } catch (error) {
             displayError(geminiResponseOutput, `Error generating code: ${error.message}`);
         }
@@ -231,32 +225,57 @@ document.addEventListener('DOMContentLoaded', () => {
     // ------------------------- Code Submission Handling -------------------------
 
     submitCodeBtn.addEventListener('click', async () => {
-        const generatedCode = geminiResponseOutput.value.trim();
-        if (!generatedCode) {
-            alert('Please wait for Gemini to generate code.');
+        if (!contestId) {
+            alert('No active contest.');
             return;
         }
 
-        const cleanedCode = generatedCode.split('\n').filter(line => !line.trim().startsWith('```')).join('\n');
-        console.log('Cleaned code:', cleanedCode);
-		clearContent(buildOutputDisplay); // Clear previous response
-		buildOutputDisplay.value = 'Loading response...'; // Indicate loading
+        if (!lastAIReply) {
+            alert('Please generate code with Gemini first.');
+            return;
+        }
+
+        clearContent(buildOutputDisplay);
+        buildOutputDisplay.value = 'Running tests...';
 
         try {
-            const response = await fetchData(API_PROJECT_SUBMIT_URL, 'POST', cleanedCode, 'text/plain');
-            const buildResult = await response.json();
-            buildOutputDisplay.value = buildResult.buildOutput;
-            scoreDisplay.textContent = buildResult.buildSuccessful ? 'Build Successful.' : 'Build Failed.';
+            const response = await fetchData(
+                `${API_BASE}/contestant/contests/${contestId}/users/${userId}/test`,
+                'POST',
+                JSON.stringify(lastAIReply),
+                'application/json'
+            );
+            const testResponse = await response.json();
+
+            // Display build output
+            if (testResponse.output && testResponse.output.output) {
+                buildOutputDisplay.value = testResponse.output.output.join('\n');
+            }
+
+            // Display test results
+            const testsPassed = testResponse.output?.testsPassed || 0;
+            const testsFailed = testResponse.output?.testsFailed || 0;
+            const buildSuccessful = testsFailed === 0 && testsPassed > 0;
+
+            scoreDisplay.textContent = buildSuccessful
+                ? `Build Successful! Tests Passed: ${testsPassed} | Score: ${testResponse.arenaState?.score || 0}`
+                : `Build Failed. Tests Passed: ${testsPassed}, Failed: ${testsFailed}`;
+
+            // Show bonuses if any
+            if (testResponse.bonuses && testResponse.bonuses.length > 0) {
+                scoreDisplay.textContent += '\nBonuses: ';
+                testResponse.bonuses.forEach(bonus => {
+                    scoreDisplay.textContent += `${bonus.bonusName} (+${bonus.bonusPoints}) `;
+                });
+            }
         } catch (error) {
-            displayError(buildOutputDisplay, `Error submitting and building: ${error.message}`);
+            displayError(buildOutputDisplay, `Error submitting and testing: ${error.message}`);
             scoreDisplay.textContent = 'Build Failed.';
         }
     });
 
     // ------------------------- Initial Setup -------------------------
 
-    fetchData(API_INSTRUCTIONS_URL)
-        .then(response => response.text())
-        .then(data => instructionsDisplay.value = data)
-        .catch(error => displayError(instructionsDisplay.parentElement, `Error fetching instructions: ${error.message}`));
+    // Initialize contest on load
+    initializeContest();
 });

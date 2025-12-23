@@ -16,6 +16,7 @@ import java.util.stream.Stream;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.terra.vibe.arena.config.ArenaConfig;
 import com.terra.vibe.arena.persistence.Persistence;
 import com.terra.vibe.arena.pojo.ArenaState;
 import com.terra.vibe.arena.pojo.ContestState;
@@ -29,8 +30,6 @@ public class AdminAPI {
 
 	public final static int ADVANCE_NOTICE_MILLIS = 60000;
 
-//	private String root = "C:/Users/adamm/arena";
-	private String root = "/home/synweb/arena";
 	private ObjectMapper objectMapper;
 	public static Map<String, ContestantAPI> contestantAPIs = new HashMap<>();
 
@@ -40,8 +39,23 @@ public class AdminAPI {
         objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
 	}
 
+	/**
+	 * Sets a custom data root directory.
+	 * This overrides the configured or default path.
+	 *
+	 * @param root The absolute path to the arena data directory
+	 */
 	public void setRoot(String root) {
-		this.root = root;
+		ArenaConfig.setDataRoot(root);
+	}
+
+	/**
+	 * Gets the current data root directory.
+	 *
+	 * @return The absolute path to the arena data directory
+	 */
+	public String getRoot() {
+		return ArenaConfig.getDataRoot();
 	}
 
 	public void newContest(String contestId, long contestLocalStartTime, long contestLength, String problemMetadata) throws IOException {
@@ -51,15 +65,15 @@ public class AdminAPI {
 		} else if (System.currentTimeMillis() > startTime - ADVANCE_NOTICE_MILLIS) {
 			throw new IllegalStateException("you cannot start the contest prior to one minute in the future");
 		}
-		String folder = root + "/contests/" + contestId;
-		System.out.println("Starting contest at path " + root);
+		String folder = ArenaConfig.getContestPath(contestId);
+		System.out.println("Starting contest at path " + ArenaConfig.getDataRoot());
 		Persistence p = Persistence.getInstance(folder);
 		ContestState cs = new ContestState();
 		cs.startTimeMillis = startTime;
 		cs.endTimeMillis = cs.startTimeMillis + contestLength;
 		cs.registeredUsers = new ArrayList<>();
 		System.out.println("Problem Metadata: " + problemMetadata);
-		
+
 		cs.problemMetadata = objectMapper.readValue(problemMetadata, ProblemMetadata.class);
 		System.out.println("Setting srcFolder to '" + cs.problemMetadata.srcFolder + "'");
 		p.cp.saveContestState(cs);
@@ -120,12 +134,12 @@ public class AdminAPI {
      */
     private Map<String, ContestState> getAllContestStates() throws IOException {
         Map<String, ContestState> allContests = new HashMap<>();
-        File contestsFolder = new File(root + "/contests");
+        File contestsFolder = new File(ArenaConfig.getContestsPath());
 
         // Check if the contests directory exists and is a directory
         if (contestsFolder.exists() && contestsFolder.isDirectory()) {
             File[] contestFolders = contestsFolder.listFiles(File::isDirectory);
-            
+
             if (contestFolders != null) {
                 for (File folder : contestFolders) {
                     String contestId = folder.getName();
@@ -148,7 +162,7 @@ public class AdminAPI {
     }
 
     public ContestState getContestState(String contestId) throws IOException {
-		String folder = root + "/contests/" + contestId;
+		String folder = ArenaConfig.getContestPath(contestId);
 		Persistence p = Persistence.getInstance(folder);
 		return p.cp.loadContestState();
 	}
@@ -227,7 +241,7 @@ public class AdminAPI {
     
 	public boolean registerUser(String contestId, String userId) throws IOException {
 		boolean alreadyRegistered = false;
-		String folder = root + "/contests/" + contestId;
+		String folder = ArenaConfig.getContestPath(contestId);
 		Persistence p = Persistence.getInstance(folder);
 		ContestState cs = p.cp.loadContestState();
 		if (cs.startTimeMillis > System.currentTimeMillis()) {
@@ -240,11 +254,11 @@ public class AdminAPI {
 				alreadyRegistered = true;
 				// deprecating all this to simply return data because you are
 				// just joining the contest and already registered
-				
+
 				// removeUser(user, folder);
 				//cs.registeredUsers.remove(user);
 				// later do this
-				//throw new IllegalStateException("Cannot register after contest starts");				
+				//throw new IllegalStateException("Cannot register after contest starts");
 			} else {
 				cs.registeredUsers.add(user);
 			}
@@ -296,7 +310,7 @@ public class AdminAPI {
     }
 	
 	public Hashtable<String, PermanentState> getPermanentStates(String contestId) throws IOException {
-		String folder = root + "/contests/" + contestId;
+		String folder = ArenaConfig.getContestPath(contestId);
 		Persistence p = Persistence.getInstance(folder);
 		ContestState cs = p.cp.loadContestState();
 		Hashtable<String, PermanentState> result = new Hashtable<>();
