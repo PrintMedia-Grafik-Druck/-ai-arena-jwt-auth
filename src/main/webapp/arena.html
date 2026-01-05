@@ -1,1205 +1,368 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vibe Coding UI Mockup</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-	<link rel="stylesheet" href="css/arena.css">
-	<script src="js/globals.js" type="module"></script>
-	<script src="js/state.js" type="module"></script>
-	<script src="js/state-manager.js" type="module"></script>
-	<script src="js/ui.js" type="module"></script>
-	<script src="js/client.js" type="module"></script>
+    <title>Vibe Arena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/arena.css">
 </head>
-<body class="flex flex-col h-screen overflow-hidden font-sans antialiased transition-colors duration-300 bg-gray-900 text-gray-100">
 
-    <!-- Modal for alerts -->
-    <div id="alertModal" class="modal">
-        <div class="modal-content bg-gray-800 text-gray-100">
-            <span id="closeBtnTop" class="close-button text-gray-400 hover:text-white">&times;</span>
-            <p id="alertMessage" class="text-lg font-medium text-center"></p>
-            <div class="flex justify-center mt-4">
-                <button id="closeBtnBottom" class="btn">OK</button>
+<body data-theme="dark">
+
+    <!-- Contest End Banner -->
+    <div class="contest-end-banner" id="contestEndBanner">
+        Contest has ended. You can still view your code and logs.
+    </div>
+
+
+    <!-- Registration Page -->
+    <div class="register-page active" id="registerPage">
+        <div class="register-card">
+            <h1 class="register-title">Register for Contest</h1>
+            <div class="form-group">
+                <label class="form-label" for="contestId">Contest ID</label>
+                <input type="text" class="form-input" id="contestId" placeholder="Enter contest ID">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="userId">User ID</label>
+                <input type="text" class="form-input" id="userId" placeholder="Enter your user ID">
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" id="registerBtn">Register</button>
+                <button class="btn" id="joinBtn">Join</button>
             </div>
         </div>
     </div>
 
-	<!-- The Modal Window HTML -->
-	<div id="fileModal" class="modal-overlay hidden">
-	    <div class="modal-content bg-gray-800 rounded-lg shadow-2xl overflow-hidden">
-	        <!-- Modal Header -->
-	        <div class="flex justify-between items-center p-4 border-b border-gray-700">
-	            <h2 id="modalTitle" class="text-lg font-semibold text-gray-200"></h2>
-	            <button id="closeModalBtn" class="text-gray-400 hover:text-white">
-	                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-	            </button>
-	        </div>
-	        <!-- Modal Body with file content -->
-	        <div class="file-content-container p-4">
-	            <pre id="modalContent" class="text-gray-300 font-mono text-sm leading-relaxed"></pre>
-	        </div>
-	    </div>
-	</div>
-
-
-    <!-- Top Navigation Bar -->
-    <nav id="main-nav" class="flex-shrink-0 flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800">
-        <h1 class="text-xl font-bold">Vibe Arena</h1>
-        <div class="flex items-center space-x-4">
-            <span id="header-user-display" class="ml-4 font-semibold text-purple-400"></span>
-            <button id="nav-dashboard-btn" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700" disabled>Dashboard</button>
-            <!-- Admin button removed for security: <button id="nav-admin-btn" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Admin</button> -->
-            <button id="nav-register-btn" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Register Contestant</button>
+    <!-- Dashboard Page -->
+    <div id="dashboardPage" class="dashboard-page hidden">
+        <header class="header">
+            <div class="header-left">
+                <span class="header-title">Vibe Arena</span>
+            </div>
+            <div class="header-right">
+                <button class="btn-icon" id="dashboardThemeToggle" title="Toggle theme">
+                    <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path
+                            d="M16.2226 24C15.0829 24 14.0143 23.7826 13.017 23.3478C12.0197 22.9129 11.1513 22.3252 10.4118 21.5846C9.67234 20.8441 9.0855 19.9744 8.6513 18.9756C8.2171 17.9769 8 16.9068 8 15.7654C8 14.026 8.48847 12.4498 9.46542 11.0366C10.4424 9.62335 11.7518 8.63139 13.3936 8.06067C13.6921 7.95197 13.9702 7.98933 14.228 8.17278C14.4858 8.35622 14.608 8.60421 14.5944 8.91675C14.5537 10.0718 14.7369 11.1724 15.1439 12.2188C15.551 13.2651 16.1616 14.1959 16.9757 15.0112C17.7898 15.8265 18.7193 16.438 19.7641 16.8456C20.8089 17.2533 21.9079 17.4367 23.0613 17.396C23.4141 17.3824 23.6753 17.5013 23.8449 17.7527C24.0145 18.0041 24.045 18.286 23.9365 18.5986C23.3394 20.2292 22.3387 21.5371 20.9344 22.5222C19.53 23.5074 17.9594 24 16.2226 24ZM16.2226 22.3694C17.4167 22.3694 18.5225 22.0704 19.5402 21.4725C20.5578 20.8746 21.3584 20.0525 21.9419 19.0062C20.7749 18.8975 19.6691 18.602 18.6243 18.1196C17.5795 17.6372 16.6433 16.9815 15.8156 16.1526C14.9879 15.3237 14.3298 14.3861 13.8413 13.3398C13.3529 12.2935 13.0611 11.186 12.9662 10.0174C11.9214 10.6017 11.1038 11.4068 10.5136 12.4328C9.92337 13.4587 9.62825 14.5696 9.62825 15.7654C9.62825 17.5998 10.2694 19.1591 11.5516 20.4432C12.8339 21.7273 14.3909 22.3694 16.2226 22.3694Z"
+                            fill="currentColor" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+        <div class="dashboard-content">
+            <h2 class="dashboard-heading">Dashboard</h2>
+            <div class="contest-list" id="contestList">
+                <!-- Contest items will be injected here -->
+            </div>
         </div>
-    </nav>
-
-    <!-- Bonus Bar at the top (remains across pages, but content changes) -->
-    <div id="bonus-bars" class="flex-shrink-0 flex items-center justify-around p-4 border-b border-gray-700 bg-gray-800 relative">
-        <!-- Bonus bars will be rendered here by JavaScript -->
     </div>
 
-    <!-- Main Content Area - Pages -->
-    <div class="flex flex-1 overflow-hidden">
+    <!-- Main Arena -->
+    <div id="arenaPage" class="hidden">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-left">
+                <span class="header-title">Vibe Arena <span class="header-problem-name" id="problemName">• Keep Lambdas
+                        Warm</span></span>
+            </div>
+            <div class="header-right">
+                <button class="btn" id="dashboardBtn">Dashboard</button>
+                <button class="btn btn-primary" id="registerNavBtn">Register</button>
+                <button class="btn-icon" id="themeToggle" title="Toggle theme">
+                    <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg"
+                        id="themeIcon">
+                        <path
+                            d="M16.2226 24C15.0829 24 14.0143 23.7826 13.017 23.3478C12.0197 22.9129 11.1513 22.3252 10.4118 21.5846C9.67234 20.8441 9.0855 19.9744 8.6513 18.9756C8.2171 17.9769 8 16.9068 8 15.7654C8 14.026 8.48847 12.4498 9.46542 11.0366C10.4424 9.62335 11.7518 8.63139 13.3936 8.06067C13.6921 7.95197 13.9702 7.98933 14.228 8.17278C14.4858 8.35622 14.608 8.60421 14.5944 8.91675C14.5537 10.0718 14.7369 11.1724 15.1439 12.2188C15.551 13.2651 16.1616 14.1959 16.9757 15.0112C17.7898 15.8265 18.7193 16.438 19.7641 16.8456C20.8089 17.2533 21.9079 17.4367 23.0613 17.396C23.4141 17.3824 23.6753 17.5013 23.8449 17.7527C24.0145 18.0041 24.045 18.286 23.9365 18.5986C23.3394 20.2292 22.3387 21.5371 20.9344 22.5222C19.53 23.5074 17.9594 24 16.2226 24ZM16.2226 22.3694C17.4167 22.3694 18.5225 22.0704 19.5402 21.4725C20.5578 20.8746 21.3584 20.0525 21.9419 19.0062C20.7749 18.8975 19.6691 18.602 18.6243 18.1196C17.5795 17.6372 16.6433 16.9815 15.8156 16.1526C14.9879 15.3237 14.3298 14.3861 13.8413 13.3398C13.3529 12.2935 13.0611 11.186 12.9662 10.0174C11.9214 10.6017 11.1038 11.4068 10.5136 12.4328C9.92337 13.4587 9.62825 14.5696 9.62825 15.7654C9.62825 17.5998 10.2694 19.1591 11.5516 20.4432C12.8339 21.7273 14.3909 22.3694 16.2226 22.3694Z"
+                            fill="currentColor" />
+                    </svg>
+                </button>
+            </div>
+        </header>
 
-        <!-- Dashboard Page Content -->
-        <div id="dashboard-page" class="flex-1 flex overflow-hidden hidden">
-            <!-- Left Column: Problem Description / Project Structure Tabs -->
-            <div id="sidebar-container" class="flex-shrink-0 flex flex-col sidebar bg-gray-800 border-r border-gray-700">
-                <div class="flex items-center justify-between p-4 border-b border-gray-700">
-                    <div class="flex-1 flex gap-2">
-                        <button id="problem-tab" class="py-2 px-4 rounded-md transition-colors bg-purple-600 text-white">Problem</button>
-                        <button id="structure-tab" class="py-2 px-4 rounded-md transition-colors hover:bg-gray-700">Structure</button>
+        <!-- Status Bars -->
+        <div class="status-bars">
+            <!-- Bar 1: Current Score (no progress bar) -->
+            <div class="status-item score-only">
+                <div class="status-header">
+                    <span>Current Score</span>
+                </div>
+                <div class="status-value large" id="currentScore">0 pts</div>
+            </div>
+
+            <!-- Progress Bar Items Container -->
+            <div class="status-progress-section">
+                <!-- Labels Row -->
+                <div class="status-labels-row">
+                    <div class="status-label-item">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M8.66658 7.73331V5.33331C8.66658 5.14442 8.6027 4.98609 8.47492 4.85831C8.34714 4.73054 8.18881 4.66665 7.99992 4.66665C7.81103 4.66665 7.6527 4.73054 7.52492 4.85831C7.39714 4.98609 7.33325 5.14442 7.33325 5.33331V7.98331C7.33325 8.0722 7.34992 8.15831 7.38325 8.24165C7.41658 8.32498 7.46659 8.39998 7.53325 8.46665L9.73325 10.6666C9.85547 10.7889 10.011 10.85 10.1999 10.85C10.3888 10.85 10.5444 10.7889 10.6666 10.6666C10.7888 10.5444 10.8499 10.3889 10.8499 10.2C10.8499 10.0111 10.7888 9.85553 10.6666 9.73331L8.66658 7.73331ZM7.99992 14.6666C7.0777 14.6666 6.21103 14.4916 5.39992 14.1416C4.58881 13.7916 3.88325 13.3166 3.28325 12.7166C2.68325 12.1166 2.20825 11.4111 1.85825 10.6C1.50825 9.78887 1.33325 8.9222 1.33325 7.99998C1.33325 7.07776 1.50825 6.21109 1.85825 5.39998C2.20825 4.58887 2.68325 3.88331 3.28325 3.28331C3.88325 2.68331 4.58881 2.20831 5.39992 1.85831C6.21103 1.50831 7.0777 1.33331 7.99992 1.33331C8.92214 1.33331 9.78881 1.50831 10.5999 1.85831C11.411 2.20831 12.1166 2.68331 12.7166 3.28331C13.3166 3.88331 13.7916 4.58887 14.1416 5.39998C14.4916 6.21109 14.6666 7.07776 14.6666 7.99998C14.6666 8.9222 14.4916 9.78887 14.1416 10.6C13.7916 11.4111 13.3166 12.1166 12.7166 12.7166C12.1166 13.3166 11.411 13.7916 10.5999 14.1416C9.78881 14.4916 8.92214 14.6666 7.99992 14.6666ZM7.99992 13.3333C9.4777 13.3333 10.736 12.8139 11.7749 11.775C12.8138 10.7361 13.3333 9.47776 13.3333 7.99998C13.3333 6.5222 12.8138 5.26387 11.7749 4.22498C10.736 3.18609 9.4777 2.66665 7.99992 2.66665C6.52214 2.66665 5.26381 3.18609 4.22492 4.22498C3.18603 5.26387 2.66659 6.5222 2.66659 7.99998C2.66659 9.47776 3.18603 10.7361 4.22492 11.775C5.26381 12.8139 6.52214 13.3333 7.99992 13.3333Z"
+                                fill="currentColor" />
+                        </svg>
+                        <span>Time Elapsed</span>
                     </div>
-                    <button id="close-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors ml-2">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
+                    <div class="status-label-item">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M3.99999 12L2.46666 13.5333C2.25555 13.7444 2.01388 13.7916 1.74166 13.675C1.46944 13.5583 1.33333 13.35 1.33333 13.05V2.66665C1.33333 2.29998 1.46388 1.98609 1.72499 1.72498C1.98611 1.46387 2.29999 1.33331 2.66666 1.33331H13.3333C13.7 1.33331 14.0139 1.46387 14.275 1.72498C14.5361 1.98609 14.6667 2.29998 14.6667 2.66665V10.6666C14.6667 11.0333 14.5361 11.3472 14.275 11.6083C14.0139 11.8694 13.7 12 13.3333 12H3.99999ZM3.43333 10.6666H13.3333V2.66665H2.66666V11.4166L3.43333 10.6666Z"
+                                fill="currentColor" />
+                        </svg>
+                        <span>Prompts Left</span>
+                    </div>
+                    <div class="status-label-item">
+                        <svg width="13" height="7" viewBox="0 0 13 7" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M0 6.16667V0.666667C0 0.466667 0.0666667 0.305556 0.2 0.183333C0.333333 0.0611111 0.488889 0 0.666667 0C0.722222 0 0.783333 0.00555556 0.85 0.0166667C0.916667 0.0277778 0.977778 0.0555556 1.03333 0.1L5.16667 2.86667C5.26667 2.93333 5.34167 3.01389 5.39167 3.10833C5.44167 3.20278 5.46667 3.30556 5.46667 3.41667C5.46667 3.52778 5.44167 3.63056 5.39167 3.725C5.34167 3.81944 5.26667 3.9 5.16667 3.96667L1.03333 6.73333C0.977778 6.77778 0.916667 6.80556 0.85 6.81667C0.783333 6.82778 0.722222 6.83333 0.666667 6.83333C0.488889 6.83333 0.333333 6.77222 0.2 6.65C0.0666667 6.52778 0 6.36667 0 6.16667ZM6.66667 6.16667V0.666667C6.66667 0.466667 6.73333 0.305556 6.86667 0.183333C7 0.0611111 7.15556 0 7.33333 0C7.38889 0 7.45 0.00555556 7.51667 0.0166667C7.58333 0.0277778 7.64444 0.0555556 7.7 0.1L11.8333 2.86667C11.9333 2.93333 12.0083 3.01389 12.0583 3.10833C12.1083 3.20278 12.1333 3.30556 12.1333 3.41667C12.1333 3.52778 12.1083 3.63056 12.0583 3.725C12.0083 3.81944 11.9333 3.9 11.8333 3.96667L7.7 6.73333C7.64444 6.77778 7.58333 6.80556 7.51667 6.81667C7.45 6.82778 7.38889 6.83333 7.33333 6.83333C7.15556 6.83333 7 6.77222 6.86667 6.65C6.73333 6.52778 6.66667 6.36667 6.66667 6.16667ZM1.33333 4.91667L3.6 3.41667L1.33333 1.91667V4.91667ZM8 4.91667L10.2667 3.41667L8 1.91667V4.91667Z"
+                                fill="currentColor" />
+                        </svg>
+                        <span>Prompt Speed</span>
+                    </div>
+                    <div class="status-label-item">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M7.06667 8.83335L5.63333 7.40002C5.51111 7.2778 5.35556 7.21669 5.16667 7.21669C4.97778 7.21669 4.82222 7.2778 4.7 7.40002C4.57778 7.52224 4.51667 7.6778 4.51667 7.86669C4.51667 8.05558 4.57778 8.21113 4.7 8.33335L6.6 10.2334C6.73333 10.3667 6.88889 10.4334 7.06667 10.4334C7.24444 10.4334 7.4 10.3667 7.53333 10.2334L11.3 6.46669C11.4222 6.34446 11.4833 6.18891 11.4833 6.00002C11.4833 5.81113 11.4222 5.65558 11.3 5.53335C11.1778 5.41113 11.0222 5.35002 10.8333 5.35002C10.6444 5.35002 10.4889 5.41113 10.3667 5.53335L7.06667 8.83335ZM3.33333 14C2.96667 14 2.65278 13.8695 2.39167 13.6084C2.13056 13.3472 2 13.0334 2 12.6667V3.33335C2 2.96669 2.13056 2.6528 2.39167 2.39169C2.65278 2.13058 2.96667 2.00002 3.33333 2.00002H6.13333C6.27778 1.60002 6.51944 1.2778 6.85833 1.03335C7.19722 0.788909 7.57778 0.666687 8 0.666687C8.42222 0.666687 8.80278 0.788909 9.14167 1.03335C9.48056 1.2778 9.72222 1.60002 9.86667 2.00002H12.6667C13.0333 2.00002 13.3472 2.13058 13.6083 2.39169C13.8694 2.6528 14 2.96669 14 3.33335V12.6667C14 13.0334 13.8694 13.3472 13.6083 13.6084C13.3472 13.8695 13.0333 14 12.6667 14H3.33333ZM3.33333 12.6667H12.6667V3.33335H3.33333V12.6667ZM8 2.83335C8.14444 2.83335 8.26389 2.78613 8.35833 2.69169C8.45278 2.59724 8.5 2.4778 8.5 2.33335C8.5 2.18891 8.45278 2.06946 8.35833 1.97502C8.26389 1.88058 8.14444 1.83335 8 1.83335C7.85556 1.83335 7.73611 1.88058 7.64167 1.97502C7.54722 2.06946 7.5 2.18891 7.5 2.33335C7.5 2.4778 7.54722 2.59724 7.64167 2.69169C7.73611 2.78613 7.85556 2.83335 8 2.83335Z"
+                                fill="currentColor" />
+                        </svg>
+                        <span>Accuracy</span>
+                    </div>
                 </div>
-                <div id="sidebar-content" class="flex-1 overflow-y-auto">
-                    <!-- Content will be rendered here by JavaScript -->
+
+                <!-- Progress Bars Row (all bars on same horizontal line with 4px gaps) -->
+                <div class="status-bars-row">
+                    <div class="progress-bar-container">
+                        <div class="progress-bar green" id="timeProgress" style="width: 100%"></div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar green" id="promptsProgress" style="width: 100%"></div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar green" id="speedProgress" style="width: 100%"></div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar red" id="accuracyProgress" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- Values Row -->
+                <div class="status-values-row">
+                    <div class="status-value" id="timeValue">3,000 s <span class="text-muted">/ 3,000 s</span></div>
+                    <div class="status-value" id="promptsValue">5 <span class="text-muted">/ 5</span></div>
+                    <div class="status-value" id="speedValue">180.0 s</div>
+                    <div class="status-value" id="accuracyValue">0%</div>
                 </div>
             </div>
+        </div>
 
-            <!-- Middle Column: Gemini Prompt and Output Tabs -->
-            <div class="flex-1 flex flex-col border-r border-gray-700">
-                <div class="flex items-center justify-between p-4 border-b border-gray-700 bg-gray-800">
-                    <div class="flex items-center gap-2">
-                        <button id="open-sidebar-btn" class="p-1 rounded-md hover:bg-gray-700 transition-colors hidden">
-                            <i data-lucide="panel-left" class="w-5 h-5"></i>
+        <!-- Main Content -->
+        <div class="main-container">
+            <!-- Left Sidebar -->
+            <aside class="sidebar" id="sidebar">
+                <div class="sidebar-resize-handle" id="leftResizeHandle"></div>
+                <div class="sidebar-header">
+                    <div class="sidebar-tabs">
+                        <button class="tab-btn active" id="problemTab">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path
+                                    d="M9 18H15C15.2833 18 15.5208 17.9042 15.7125 17.7125C15.9042 17.5208 16 17.2833 16 17C16 16.7167 15.9042 16.4792 15.7125 16.2875C15.5208 16.0958 15.2833 16 15 16H9C8.71667 16 8.47917 16.0958 8.2875 16.2875C8.09583 16.4792 8 16.7167 8 17C8 17.2833 8.09583 17.5208 8.2875 17.7125C8.47917 17.9042 8.71667 18 9 18ZM9 14H15C15.2833 14 15.5208 13.9042 15.7125 13.7125C15.9042 13.5208 16 13.2833 16 13C16 12.7167 15.9042 12.4792 15.7125 12.2875C15.5208 12.0958 15.2833 12 15 12H9C8.71667 12 8.47917 12.0958 8.2875 12.2875C8.09583 12.4792 8 12.7167 8 13C8 13.2833 8.09583 13.5208 8.2875 13.7125C8.47917 13.9042 8.71667 14 9 14ZM6 22C5.45 22 4.97917 21.8042 4.5875 21.4125C4.19583 21.0208 4 20.55 4 20V4C4 3.45 4.19583 2.97917 4.5875 2.5875C4.97917 2.19583 5.45 2 6 2H13.175C13.4417 2 13.6958 2.05 13.9375 2.15C14.1792 2.25 14.3917 2.39167 14.575 2.575L19.425 7.425C19.6083 7.60833 19.75 7.82083 19.85 8.0625C19.95 8.30417 20 8.55833 20 8.825V20C20 20.55 19.8042 21.0208 19.4121 21.4125C19.0208 21.8042 18.55 22 18 22H6ZM13 8V4H6V20H18V9H14C13.7167 9 13.4792 8.90417 13.2875 8.7125C13.0958 8.52083 13 8.28333 13 8Z"
+                                    fill="currentColor" />
+                            </svg>
+                            Problem
                         </button>
-                        <h1 class="text-lg font-bold">Vibe Workspace</h1>
+                        <button class="tab-btn" id="structureTab">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path
+                                    d="M15 19V18H13C12.45 18 11.9792 17.8042 11.5875 17.4125C11.1958 17.0208 11 16.55 11 16V8H9V9C9 9.55 8.80417 10.0208 8.4125 10.4125C8.02083 10.8042 7.55 11 7 11H4C3.45 11 2.97917 10.8042 2.5875 10.4125C2.19583 10.0208 2 9.55 2 9V5C2 4.45 2.19583 3.97917 2.5875 3.5875C2.97917 3.19583 3.45 3 4 3H7C7.55 3 8.02083 3.19583 8.4125 3.5875C8.80417 3.97917 9 4.45 9 5V6H15V5C15 4.45 15.1958 3.97917 15.5875 3.5875C15.9792 3.19583 16.45 3 17 3H20C20.55 3 21.0208 3.19583 21.4125 3.5875C21.8042 3.97917 22 4.45 22 5V9C22 9.55 21.8042 10.0208 21.4125 10.4125C21.0208 10.8042 20.55 11 20 11H17C16.45 11 15.9792 10.8042 15.5875 10.4125C15.1958 10.0208 15 9.55 15 9V8H13V16H15V15C15 14.45 15.1958 13.9792 15.5875 13.5875C15.9792 13.1958 16.45 13 17 13H20C20.55 13 21.0208 13.1958 21.4125 13.5875C21.8042 13.9792 22 14.45 22 15V19C22 19.55 21.8042 20.0208 21.4125 20.4125C21.0208 20.8042 20.55 21 20 21H17C16.45 21 15.9792 20.8042 15.5875 20.4125C15.1958 20.0208 15 19.55 15 19ZM17 9H20V5H17V9ZM17 19H20V15H17V19ZM4 9H7V5H4V9Z"
+                                    fill="currentColor" />
+                            </svg>
+                            Structure
+                        </button>
                     </div>
-                    <button id="theme-toggle-btn" class="p-2 rounded-full hover:bg-gray-700">
-                        <i data-lucide="moon" class="w-5 h-5"></i>
+                    <button class="btn-icon close-btn" id="closeSidebar" title="Close sidebar">
+                        <svg width="9" height="9" viewBox="0 0 9 9" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path
+                                d="M4.38333 5.31667L1.11667 8.58333C0.994444 8.70556 0.838889 8.76667 0.65 8.76667C0.461111 8.76667 0.305556 8.70556 0.183333 8.58333C0.0611111 8.46111 0 8.30556 0 8.11667C0 7.92778 0.0611111 7.77222 0.183333 7.65L3.45 4.38333L0.183333 1.11667C0.0611111 0.994444 0 0.838889 0 0.65C0 0.461111 0.0611111 0.305556 0.183333 0.183333C0.305556 0.0611111 0.461111 0 0.65 0C0.838889 0 0.994444 0.0611111 1.11667 0.183333L4.38333 3.45L7.65 0.183333C7.77222 0.0611111 7.92778 0 8.11667 0C8.30556 0 8.46111 0.0611111 8.58333 0.183333C8.70556 0.305556 8.76667 0.461111 8.76667 0.65C8.76667 0.838889 8.70556 0.994444 8.58333 1.11667L5.31667 4.38333L8.58333 7.65C8.70556 7.77222 8.76667 7.92778 8.76667 8.11667C8.76667 8.30556 8.70556 8.46111 8.58333 8.58333C8.46111 8.70556 8.30556 8.76667 8.11667 8.76667C7.92778 8.76667 7.77222 8.70556 7.65 8.58333L4.38333 5.31667Z"
+                                fill="#767676" />
+                        </svg>
                     </button>
                 </div>
+                <div class="sidebar-content" id="sidebarContent">
+                    <pre>Loading problem description...</pre>
+                </div>
+            </aside>
 
-                <!-- Gemini Prompt Widget -->
-                <div class="flex-1 flex flex-col min-h-0">
-                    <div class="flex flex-col gap-2 p-4 border-t border-gray-700 bg-gray-800">
-                        <div class="flex items-center gap-2 text-white">
-                            <i data-lucide="sparkles" class="w-5 h-5 text-purple-400"></i>
-                            <span class="font-semibold">Gemini Prompt</span>
-                        </div>
-                        <div class="flex flex-col gap-2">
-                            <textarea id="prompt-input" class="flex-grow min-h-[100px] p-2 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-500 text-sm" placeholder="Enter a prompt to generate code...">Generate code for a simple React counter component.</textarea>
-                            
-                            <!-- Buttons for the multi-step process -->
-                            <div class="flex items-center gap-2">
-                                <!-- Generate Button -->
-                                <button id="generate-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-purple-600 text-white font-medium hover:bg-purple-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
-                                    <span id="generate-icon"><i data-lucide="send" class="w-5 h-5 mr-2"></i></i></span>
-                                    <span id="generate-text">Generate Output</span>
+            <!-- Main Content Area -->
+            <main class="content-area">
+                <!-- Open Sidebar Button (visible when sidebar is closed) -->
+                <button class="btn-icon open-sidebar-btn hidden" id="openSidebarBtn" title="Open sidebar">
+                    <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+
+                <!-- Single Editor Panel -->
+                <div class="editor-panel" id="mainPanel">
+                    <!-- Shared Tab Bar -->
+                    <div class="content-tabs" id="mainTabs">
+                        <button class="content-tab active" data-tab="gemini-main" id="geminiTabBtn" draggable="true">
+                            <span class="tab-drag-handle" title="Drag to split view">⋮⋮</span>
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path
+                                    d="M3.07617 11.627C3.38752 12.1644 3.83473 12.6113 4.37207 12.9229C3.83458 13.2343 3.38765 13.6823 3.07617 14.2197C2.76452 13.682 2.31716 13.2343 1.7793 12.9229C2.31701 12.6113 2.76465 12.1647 3.07617 11.627ZM8.89551 2.56152C9.65224 4.64121 11.2967 6.28548 13.376 7.04297C11.2969 7.80024 9.65249 9.44518 8.89551 11.5244C8.13827 9.44493 6.49466 7.79994 4.41504 7.04297C6.49486 6.28578 8.13853 4.64144 8.89551 2.56152Z"
+                                    stroke="#FDC220" />
+                            </svg>
+                            <span>Gemini Prompt</span>
+                        </button>
+                        <!-- File tabs will be added here dynamically -->
+                    </div>
+
+                    <!-- Gemini View (Split Layout) -->
+                    <div id="geminiInterface" class="view-wrapper">
+                        <!-- Top Pane: Prompt / Code -->
+                        <div id="topPane" class="top-pane">
+                            <div class="content-body gemini-body">
+                                <!-- Prompt Area (default) -->
+                                <div id="promptContainer" class="prompt-container">
+                                    <textarea class="prompt-textarea" id="promptInput"
+                                        placeholder="Enter a prompt to generate code...">Please make me a function that keeps lambdas warm. I'll ask you to update the code with additional prompts. Your response should only be Java.</textarea>
+                                </div>
+
+                                <!-- Unified Code Container (Hidden by default) -->
+                                <div id="unifiedCodeContainer" class="code-display hidden">
+                                    <pre id="unifiedCodeDisplay"></pre>
+                                </div>
+                            </div>
+
+                            <!-- Actions Bar -->
+                            <div class="action-buttons">
+                                <button class="btn-action" id="generateBtn">
+                                    <span id="generateIcon">
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                            xmlns="http://www.w3.org/2000/svg">
+                                            <path
+                                                d="M18.4409 7.05667L11.1614 18.0979C11.0006 18.332 10.7794 18.4519 10.4978 18.4575C10.2162 18.4632 9.9949 18.3453 9.83386 18.104L4.12422 9.5491C3.96317 9.3078 3.93927 9.05821 4.05252 8.80032C4.16576 8.54243 4.36134 8.38415 4.63925 8.32549L17.6284 5.83923C17.9831 5.77688 18.2556 5.88828 18.446 6.17345C18.6363 6.45861 18.6346 6.75302 18.4409 7.05667ZM10.4912 16.2385L16.0933 7.7436L6.09917 9.6578L7.63638 11.9611L12.2436 10.3129L8.95399 13.9353L10.4912 16.2385Z"
+                                                fill="#0B3D56" />
+                                        </svg>
+                                    </span>
+                                    <span>Generate Output</span>
                                 </button>
-                                <!-- Test Button -->
-                                <button id="test-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-sky-600 text-white font-medium hover:bg-sky-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
-                                    <i data-lucide="play" class="w-5 h-5 mr-2"></i>
+                                <button class="btn-action" id="testBtn">
+                                    <span>
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                            xmlns="http://www.w3.org/2000/svg">
+                                            <path
+                                                d="M8 17.175V6.82501C8 6.54168 8.1 6.30418 8.3 6.11251C8.5 5.92085 8.73333 5.82501 9 5.82501C9.08333 5.82501 9.17083 5.83751 9.2625 5.86251C9.35417 5.88751 9.44167 5.92501 9.525 5.97501L17.675 11.15C17.825 11.25 17.9375 11.375 18.0125 11.525C18.0875 11.675 18.125 11.8333 18.125 12C18.125 12.1667 18.0875 12.325 18.0125 12.475C17.9375 12.625 17.825 12.75 17.675 12.85L9.525 18.025C9.44167 18.075 9.35417 18.1125 9.2625 18.1375C9.17083 18.1625 9.08333 18.175 9 18.175C8.73333 18.175 8.5 18.0792 8.3 17.8875C8.1 17.6958 8 17.4583 8 17.175ZM10 15.35L15.25 12L10 8.65001V15.35Z"
+                                                fill="#0B3D56" />
+                                        </svg>
+                                    </span>
                                     <span>Test Code</span>
                                 </button>
-                                <!-- Submit Button -->
-                                <button id="submit-btn" class="flex items-center justify-center p-2 rounded-md transition-all duration-300 bg-green-600 text-white font-medium hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed">
-                                    <i data-lucide="check" class="w-5 h-5 mr-2"></i>
+                                <button class="btn-action btn-submit" id="submitBtn">
+                                    <span>
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"
+                                            xmlns="http://www.w3.org/2000/svg">
+                                            <path
+                                                d="M9.54999 15.15L18.025 6.675C18.225 6.475 18.4583 6.375 18.725 6.375C18.9917 6.375 19.225 6.475 19.425 6.675C19.625 6.875 19.725 7.1125 19.725 7.3875C19.725 7.6625 19.625 7.9 19.425 8.1L10.25 17.3C10.05 17.5 9.81666 17.6 9.54999 17.6C9.28333 17.6 9.04999 17.5 8.84999 17.3L4.54999 13C4.34999 12.8 4.25416 12.5625 4.26249 12.2875C4.27083 12.0125 4.37499 11.775 4.57499 11.575C4.77499 11.375 5.01249 11.275 5.28749 11.275C5.56249 11.275 5.79999 11.375 5.99999 11.575L9.54999 15.15Z"
+                                                fill="white" />
+                                        </svg>
+                                    </span>
                                     <span>Submit Score</span>
                                 </button>
                             </div>
                         </div>
+
+                        <!-- Horizontal Splitter -->
+                        <div class="horizontal-resize-handle" id="horizontalResizeHandle"></div>
+
+                        <!-- Bottom Pane: Output -->
+                        <div id="bottomPane" class="bottom-pane">
+                            <div class="content-tabs" id="outputTabs">
+                                <button class="content-tab active" data-tab="response">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                        xmlns="http://www.w3.org/2000/svg">
+                                        <path
+                                            d="M20 2C20.55 2 21.0204 2.19622 21.4121 2.58789C21.8038 2.97956 22 3.45 22 4V16C22 16.55 21.8038 17.0204 21.4121 17.4121C21.0204 17.8038 20.55 18 20 18H6L3.7002 20.2998C3.38353 20.6165 3.02064 20.6877 2.6123 20.5127C2.20409 20.3377 2.00006 20.0251 2 19.5752V4C2 3.45 2.19622 2.97956 2.58789 2.58789C2.97956 2.19622 3.45 2 4 2H20ZM4 17.125L5.15039 16H20V4H4V17.125ZM12.0654 5.56543C12.33 7.86008 14.1399 9.66998 16.4346 9.93457L17 10L16.4346 10.0654C14.1399 10.33 12.33 12.14 12.0654 14.4346L12 15L11.9346 14.4346C11.67 12.1399 9.86008 10.33 7.56543 10.0654L7 10L7.56543 9.93457C9.86008 9.66998 11.67 7.86008 11.9346 5.56543L12 5L12.0654 5.56543ZM12 8.77441C11.65 9.23754 11.2375 9.65003 10.7744 10C11.2373 10.3498 11.6501 10.7617 12 11.2246C12.3497 10.7619 12.7619 10.3497 13.2246 10C12.7617 9.65013 12.3498 9.23734 12 8.77441Z"
+                                            fill="currentColor" />
+                                    </svg>
+                                    <span>Gemini Response</span>
+                                </button>
+                                <button class="content-tab" data-tab="buildlog">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                        xmlns="http://www.w3.org/2000/svg">
+                                        <path
+                                            d="M13.1748 2C13.4415 2 13.6958 2.05039 13.9375 2.15039C14.1791 2.25039 14.3919 2.3919 14.5752 2.5752L19.4248 7.4248C19.6081 7.6081 19.7496 7.82089 19.8496 8.0625C19.9496 8.30417 20 8.55853 20 8.8252V20C20 20.55 19.8038 21.0204 19.4121 21.4121C19.0204 21.8038 18.55 22 18 22H6C5.45 22 4.97956 21.8038 4.58789 21.4121C4.19622 21.0204 4 20.55 4 20V4C4 3.45 4.19622 2.97956 4.58789 2.58789C4.97956 2.19622 5.45 2 6 2H13.1748ZM6 20H18V9H14C13.7167 9 13.4788 8.90456 13.2871 8.71289C13.0954 8.52122 13 8.28333 13 8V4H6V20ZM14.0889 11.0137C14.2368 11.0137 14.3584 11.0628 14.4541 11.1611L16.8564 13.6279C16.9086 13.6815 16.946 13.7393 16.9678 13.8018C16.9895 13.8642 17 13.9315 17 14.0029C17 14.0743 16.9895 14.1416 16.9678 14.2041C16.946 14.2667 16.9087 14.3253 16.8564 14.3789L14.4541 16.8457C14.3497 16.9528 14.228 17.0044 14.0889 17C13.9497 16.9955 13.828 16.9392 13.7236 16.832C13.6192 16.7248 13.5664 16.5976 13.5664 16.4502C13.5664 16.3027 13.6192 16.1756 13.7236 16.0684L15.7471 13.9902L13.7236 11.9121C13.6279 11.8138 13.5801 11.6881 13.5801 11.5361C13.5801 11.3843 13.6279 11.2594 13.7236 11.1611C13.8194 11.0629 13.9409 11.0137 14.0889 11.0137ZM9.91797 11C10.0615 11.0001 10.1857 11.0539 10.29 11.1611C10.3943 11.2683 10.4463 11.3956 10.4463 11.543C10.4463 11.6903 10.3943 11.8176 10.29 11.9248L8.25293 14.0166L10.2764 16.0947C10.372 16.193 10.4198 16.318 10.4199 16.4697C10.4199 16.6217 10.3721 16.7474 10.2764 16.8457C10.1807 16.9438 10.0589 16.9932 9.91113 16.9932C9.76331 16.9931 9.64159 16.9439 9.5459 16.8457L7.14355 14.3789C7.09134 14.3253 7.05398 14.2667 7.03223 14.2041C7.01054 14.1416 7 14.0743 7 14.0029C7.00003 13.9315 7.0105 13.8642 7.03223 13.8018C7.05398 13.7393 7.09143 13.6815 7.14355 13.6279L9.5459 11.1611C9.65034 11.0539 9.77437 11 9.91797 11Z"
+                                            fill="currentColor" />
+                                    </svg>
+                                    <span>Build Log</span>
+                                </button>
+                            </div>
+                            <div class="content-body">
+                                <div class="code-display" id="outputDisplay">
+                                    <pre>> Waiting for response...</pre>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <!-- Output Tabs Widget -->
-                    <div class="flex flex-col flex-1 min-h-0">
-                        <div id="output-tabs-container" class="flex border-b border-gray-700 bg-gray-800 text-sm overflow-x-auto">
-                            <!-- Tabs will be rendered here by JavaScript -->
+                    <!-- Standalone Code Container (Only for Split View Left Side) -->
+                    <div id="splitLeftCodeContainer" class="view-wrapper hidden">
+                        <div class="content-body">
+                            <div class="code-display">
+                                <pre id="splitCodeDisplay">// Select a file from the Structure tab</pre>
+                            </div>
                         </div>
-                        <div id="editor-content" class="flex-1 overflow-y-auto p-4 bg-gray-900">
-                            <!-- Editor content will be rendered here by JavaScript -->
-                        </div>
+                    </div>
+
+                    <!-- Drop Overlay -->
+                    <div class="drop-overlay" id="dropOverlay">
+                        <span>Drop to Split View</span>
                     </div>
                 </div>
-            </div>
 
-            <!-- Right Column: Score and Build Output -->
-            <div class="flex-shrink-0 flex flex-col w-96 bg-gray-800 border-l border-gray-700">
-                <div class="flex items-center justify-between p-4 border-b border-gray-700">
-                    <span class="text-lg font-bold">Build & Score</span>
-                    <i data-lucide="play" class="w-5 h-5 text-green-400"></i>
-                </div>
-                <div class="p-4 flex-1 overflow-y-auto">
-                    <!-- Score Info Widget -->
-                    <div id="score-widget" class="bg-gray-900 rounded-lg p-4 mb-4 shadow-lg">
-                        <!-- Score info will be rendered here by JavaScript -->
-                    </div>
+                <!-- Resize Handle (Hidden unless split) -->
+                <div class="vertical-resize-handle" id="verticalResizeHandle"></div>
 
-                    <!-- Build Text Test Window -->
-                    <div class="bg-gray-900 rounded-lg p-4 shadow-lg flex flex-col min-h-[400px]">
-                        <div class="flex items-center gap-2 mb-2">
-                            <i data-lucide="terminal" class="w-5 h-5 text-cyan-400"></i>
-                            <h2 class="font-bold text-lg">Build Log</h2>
-                        </div>
-                        <pre id="build-log" class="flex-1 whitespace-pre-wrap text-xs leading-relaxed text-gray-300 overflow-y-auto font-mono">
-                            > Starting build process...
-                        </pre>
-                        <div id="loading-indicator" class="hidden flex items-center gap-2 text-yellow-400 mt-2">
-                            <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <!-- Right Split Panel (Hidden unless split) -->
+                <div class="right-split-panel" id="rightSplitPanel">
+                    <div class="content-tabs">
+                        <button class="content-tab active" id="rightGeminiTabBtn" draggable="true">
+                            <span class="tab-drag-handle" title="Drag to merge back">⋮⋮</span>
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"
+                                xmlns="http://www.w3.org/2000/svg">
+                                <path
+                                    d="M3.07617 11.627C3.38752 12.1644 3.83473 12.6113 4.37207 12.9229C3.83458 13.2343 3.38765 13.6823 3.07617 14.2197C2.76452 13.682 2.31716 13.2343 1.7793 12.9229C2.31701 12.6113 2.76465 12.1647 3.07617 11.627ZM8.89551 2.56152C9.65224 4.64121 11.2967 6.28548 13.376 7.04297C11.2969 7.80024 9.65249 9.44518 8.89551 11.5244C8.13827 9.44493 6.49466 7.79994 4.41504 7.04297C6.49486 6.28578 8.13853 4.64144 8.89551 2.56152Z"
+                                    stroke="#FDC220" />
                             </svg>
-                            <span>Running build...</span>
-                        </div>
+                            <span>Gemini Prompt</span>
+                        </button>
                     </div>
+                    <!-- Gemini Interface will be moved here in Split Mode -->
                 </div>
-            </div>
+            </main>
         </div>
-
-		<!-- Register Page -->
-		<div id="register-page" class="hidden flex justify-center items-center">
-		    <div class="card bg-white p-8 rounded-xl shadow-md border border-gray-200 w-full max-w-md space-y-6">
-		        <h1 class="text-2xl font-bold text-center text-gray-800">Register for Contest</h1>
-		        <div id="current-contest-info" class="text-center p-4 bg-blue-50 dark:bg-blue-900 rounded-lg">
-		            <p class="text-sm text-gray-500 dark:text-gray-400">Current or Upcoming Contest:</p>
-		            <p class="text-lg font-semibold text-gray-800 dark:text-white" id="currentContestName">Loading...</p>
-		            <p class="text-sm text-gray-600 dark:text-gray-300" id="currentContestStartTime"></p>
-		        </div>
-		        <div>
-		            <label for="registerContestId" class="block text-sm font-medium text-gray-700">Contest
-		                ID</label>
-		            <input type="text" id="registerContestId" name="registerContestId"
-		                class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-neutral-800 dark:text-white shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
-		        </div>
-		        <div>
-		            <label for="registerUserId" class="block text-sm font-medium text-gray-700">User ID</label>
-		            <input type="text" id="registerUserId" name="registerUserId"
-		                class="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-neutral-800 dark:text-white shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
-		        </div>
-		        <div class="flex gap-4">
-		            <button id="registerUserBtn"
-		                class="flex-1 flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-		                Register
-		            </button>
-		            <button id="joinUserBtn"
-		                class="flex-1 flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-gray-700 bg-gray-200 hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400">
-		                Join
-		            </button>
-		        </div>
-		    </div>
-		</div>
-
-		<div id="reg-loading-indicator" class="fixed inset-0 bg-white bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-75 flex items-center justify-center hidden">
-		    <div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32"></div>
-		</div>
-
     </div>
 
-    <script type = "module">
-
-		import { showPage } from './js/state.js';
-
-        // --- Global DOM Elements (declared globally, assigned in DOMContentLoaded) ---
-        let body;
-        let sidebarContainer;
-        let sidebarContent;
-        let openSidebarBtn;
-        let closeSidebarBtn;
-        let themeToggleBtn;
-        let problemTabBtn;
-        let structureTabBtn;
-        let promptInput;
-        let generateBtn;
-        let generateIcon;
-        let generateText;
-        let testBtn;
-        let submitBtn;
-        let outputTabsContainer;
-        let editorContent;
-        let bonusBarsContainer;
-        let scoreWidget;
-        let buildLogElement;
-        let loadingIndicator;
-		let regLoadingIndicator;
-        let navDashboardBtn;
-        let navRegisterBtn;
-        let dashboardPage;
-        let registerPage;
-        let registerContestIdInput;
-        let registerUserIdInput;
-        let registerUserBtn;
-		let joinUserBtn;
-        let promptTextarea;
-        let aiReplyTextarea;
-        let promptResponseOutput;
-        let testResponseOutput;
-        let submitResponseOutput;
-        let headerUserDisplay; 
-		let currentContestNameElement;
-		let currentContestStartTimeElement;
-
-        /**
-         * Creates an animated bonus popup.
-         * @param {number} points The number of points to display.
-         * @param {string} name The bonus name to display.
-         * @param {string} pointsColor The Tailwind CSS color class for points (e.g., 'text-green-400').
-         * @param {string} nameColor The Tailwind CSS color class for name (e.g., 'text-blue-400').
-         */
-        const animateBonusPopup = (points, name, pointsColor, nameColor) => {
-            if (!bonusBarsContainer) return;
-            const containerRect = bonusBarsContainer.getBoundingClientRect();
-            const startX = containerRect.left + containerRect.width / 2;
-            const startY = containerRect.bottom - 10; 
-
-            const pointsPopup = document.createElement('div');
-            pointsPopup.textContent = `+${points}`;
-            pointsPopup.classList.add('bonus-animation', 'points', pointsColor);
-            pointsPopup.style.left = `${startX}px`;
-            pointsPopup.style.top = `${startY}px`;
-            document.body.appendChild(pointsPopup);
-
-            const namePopup = document.createElement('div');
-            namePopup.textContent = name;
-            namePopup.classList.add('bonus-animation', 'name', nameColor);
-            namePopup.style.left = `${startX}px`;
-            namePopup.style.top = `${startY + 25}px`; 
-            document.body.appendChild(namePopup);
-            
-            setTimeout(() => {
-                pointsPopup.remove();
-                namePopup.remove();
-            }, 1500); 
-        };
-
-        /**
-         * Animates bonuses from an API response and updates the main score display.
-         * @param {Array<Object>} bonuses An array of bonus objects (e.g., from PromptResponse.bonuses).
-         * @param {number} newScore The new total score from the arenaState.
-         */
-        function animateBonuses(bonuses, newScore) {
-            const scoreDisplay = document.getElementById('overall-score'); 
-            if (scoreDisplay) {
-                scoreDisplay.classList.add('active');
-                setTimeout(() => {
-                    scoreDisplay.textContent = `${newScore} pts`;
-                    scoreDisplay.classList.remove('active');
-                }, 300); 
-            }
-
-            bonuses.forEach((bonus, index) => {
-                setTimeout(() => {
-                    animateBonusPopup(bonus.bonusPoints, bonus.bonusName, 'text-green-400', 'text-blue-400');
-					updateScoreWithBonus(bonus.bonusPoints, bonus.bonusName);
-                }, index * 200); 
-            });
-        }
-
-        /**
-         * Handles the "Generate Output" button click, making a prompt API call.
-         */
-        const generateCode = async () => {
-            if (state.isLoading || !state.isContestActive) return; // Disable if contest not active
-            state.isLoading = true;
-            promptInput.disabled = true;
-            generateBtn.disabled = true;
-            generateIcon.innerHTML = `
-                <svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-            `;
-            generateText.textContent = 'Generating...';
-            
-            state.buildLog = `\n> Generating output based on prompt: "${promptInput.value}"...`;
-            if (buildLogElement) buildLogElement.textContent = state.buildLog;
-            if (loadingIndicator) loadingIndicator.classList.remove('hidden');
-
-            const contestId = state.contestId; 
-            const userId = state.userId;       
-            const promptText = promptInput.value;
-            const url = `contestant/contests/${contestId}/users/${userId}/prompt`;
-
-            try {
-                const response = await callApi('POST', url, promptText); 
-                
-                if (response.arenaState) {
-                    state.arenaState = response.arenaState;
-                    // Update client-side base times and server asOfMillis values after any API action
-                    state.serverArenaStateFetchedAt = Date.now();
-                    state.serverAsOfMillisSinceStart = state.arenaState.asOfMillisSinceStart;
-                    state.serverAsOfMillisSincePrompt = state.arenaState.asOfMillisSincePrompt;
-                }
-
-                if (response.reply && response.reply.text) {
-                    state.buildLog += `\nAI Response: ${response.reply.text}`;
-                }
-
-                if (response.reply && response.reply.artifacts) {
-                    let firstArtifactKey = null;
-                    
-                    // Ensure state.geminiOutput contains files from problemMetadata.targetPaths
-                    // before adding new ones, so targetPaths always show up.
-                    if (state.problemMetadata && state.problemMetadata.targetPaths) {
-                        state.gemini = '';
-						for (const fileName in state.problemMetadata.targetPaths) {
-                            if (!state.geminiOutput.hasOwnProperty(fileName)) {
-                                state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
-                            }
-                        }
-                    }
-
-					state.gemini = response.reply.text;
-                    for (const fileName in response.reply.artifacts) {
-                        if (Object.hasOwnProperty.call(response.reply.artifacts, fileName)) {
-                            state.geminiOutput[fileName] = response.reply.artifacts[fileName];
-                            if (firstArtifactKey === null) {
-                                firstArtifactKey = fileName; // Set first generated artifact as active
-                            }
-                        }
-                    }
-                    if (firstArtifactKey) {
-                        state.activeTab = firstArtifactKey; 
-                        state.buildLog += `\n> Successfully generated and added artifacts: ${Object.keys(response.reply.artifacts).join(', ')}.`;
-                    } else if (Object.keys(state.geminiOutput).length > 0 && !state.activeTab) {
-                        // If no new artifacts but there are existing ones and no active tab is set
-                        state.activeTab = Object.keys(state.geminiOutput)[0];
-                    }
-                }
-
-
-                if (response.bonuses && response.bonuses.length > 0) {
-                    animateBonuses(response.bonuses, state.arenaState.score);
-                    state.buildLog += `\n> Bonuses awarded: ${response.bonuses.map(b => b.bonusName).join(', ')}.`;
-                }
-
-            } catch (error) {
-               console.error("Gemini generation (prompt) failed:", error);
-               state.buildLog += `\n> Generation failed: ${error.message}`;
-            } finally {
-                state.isLoading = false;
-                if (loadingIndicator) loadingIndicator.classList.add('hidden');
-                // Re-enable buttons based on contest active state
-                if (generateBtn) generateBtn.disabled = !state.isContestActive; 
-                if (promptInput) promptInput.disabled = !state.isContestActive; 
-                if (generateIcon) generateIcon.innerHTML = `<i data-lucide="send" class="w-5 h-5 mr-2"></i>`;
-                if (generateText) generateText.textContent = 'Generate Output';
-                state.step = 'test';
-                renderUI(); 
-            }
-        };
-
-        /**
-         * Handles the "Test Code" button click, making a test API call.
-         */
-        const testCode = async () => {
-            if (state.isLoading || !state.isContestActive) return; // Disable if contest not active
-            state.isLoading = true;
-            if (testBtn) testBtn.disabled = true;
-            
-            state.buildLog += `\n> Running automated tests...`;
-            if (buildLogElement) buildLogElement.textContent = state.buildLog;
-            if (loadingIndicator) loadingIndicator.classList.remove('hidden');
-
-            const contestId = state.contestId;
-            const userId = state.userId;       
-            const aiReply = {
-                text: state.arenaState?.reply?.text || "No AI response text available.", 
-                artifacts: state.geminiOutput 
-            };
-            const url = `contestant/contests/${contestId}/users/${userId}/test`;
-
-            try {
-                const response = await callApi('POST', url, aiReply);
-                
-                if (response.arenaState) {
-                    state.arenaState = response.arenaState;
-                    // Update client-side base times and server asOfMillis values after any API action
-                    state.serverArenaStateFetchedAt = Date.now();
-                    state.serverAsOfMillisSinceStart = state.arenaState.asOfMillisSinceStart;
-                    state.serverAsOfMillisSincePrompt = state.arenaState.asOfMillisSincePrompt;
-                }
-                if (response.problemState) {
-                    state.problemState = response.problemState;
-                }
-                if (response.output && response.output.output) { 
-                    state.buildLog += `\n--- Test Output ---\n${response.output.output.join('\n')}\n--- End Test Output ---`;
-                }
-                state.buildLog += `\n> Tests Passed: ${response.output.testsPassed || 0}, Failed: ${response.output.testsFailed || 0}`;
-
-                if (response.bonuses && response.bonuses.length > 0) {
-                    animateBonuses(response.bonuses, state.arenaState.score);
-                    state.buildLog += `\n> Bonuses awarded: ${response.bonuses.map(b => b.bonusName).join(', ')}.`;
-                }
-            } catch (error) {
-               console.error("Test failed:", error);
-               state.buildLog += `\n> Test execution failed: ${error.message}`;
-            } finally {
-                state.isLoading = false;
-                if (loadingIndicator) loadingIndicator.classList.add('hidden');
-                // Re-enable buttons based on contest active state
-                if (testBtn) testBtn.disabled = !state.isContestActive; 
-                state.step = 'submit';
-                renderUI(); 
-            }
-        };
-
-        /**
-         * Handles the "Submit Final Solution" button click, making a submit API call.
-         */
-        const submitScore = async () => {
-            if (state.isLoading || !state.isContestActive) return; // Disable if contest not active
-            state.isLoading = true;
-            if (submitBtn) submitBtn.disabled = true;
-
-            state.buildLog += `\n> Submitting final solution...`;
-            if (buildLogElement) buildLogElement.textContent = state.buildLog;
-            if (loadingIndicator) loadingIndicator.classList.remove('hidden');
-
-            const contestId = state.contestId;
-            const userId = state.userId;       
-            const url = `contestant/contests/${contestId}/users/${userId}/submit`;
-
-            try {
-                const response = await callApi('POST', url);
-
-                if (response.arenaState) {
-                    state.arenaState = response.arenaState;
-                    // Update client-side base times and server asOfMillis values after any API action
-                    state.serverArenaStateFetchedAt = Date.now();
-                    state.serverAsOfMillisSinceStart = state.arenaState.asOfMillisSinceStart;
-                    state.serverAsOfMillisSincePrompt = state.arenaState.asOfMillisSincePrompt;
-                }
-                if (response.problemState) {
-                    state.problemState = response.problemState;
-                }
-                if (response.permanentState) {
-                    state.permanentState = response.permanentState;
-                }
-
-                if (response.bonuses && response.bonuses.length > 0) {
-                    animateBonuses(response.bonuses, state.arenaState.score);
-                    state.buildLog += `\n> Bonuses awarded: ${response.bonuses.map(b => b.bonusName).join(', ')}.`;
-                }
-                state.buildLog += `\n> Final score: ${response.arenaState ? state.arenaState.score : 'N/A'} pts.`;
-
-            } catch (error) {
-                console.error("Submit failed:", error);
-                state.buildLog += `\n> Submission failed: ${error.message}`;
-            } finally {
-                state.isLoading = false;
-                if (loadingIndicator) loadingIndicator.classList.add('hidden');
-                // Re-enable buttons based on contest active state
-                if (submitBtn) submitBtn.disabled = !state.isContestActive; 
-                state.step = 'prompt'; 
-                renderUI(); 
-            }
-        };
-
-
-		import { getProblemBonusTimerValue, getPromptBonusTimerValue } from './js/state-manager.js';
-		import { callApi } from './js/client.js';
-		import { state, loadAllContestantStates, fetchCurrentContest } from './js/state.js';
-		import { showAlert, closeModal } from './js/globals.js';
-		import { generateFileTreeHtml } from './js/ui.js';
-
-		const closeButtonTop = document.getElementById('closeBtnTop');
-		const closeButtonBottom = document.getElementById('closeBtnBottom');
-		     
-	     closeButtonTop.addEventListener('click', closeModal);
-	     closeButtonBottom.addEventListener('click', closeModal);		
-		 
-		 /**
-		 * Renders the bonus bars at the top of the UI.
-		 * This function is designed to be called periodically to update the countdowns.
-		 */
-		const renderBonusBars = () => {
-		    // Assuming bonusBarsContainer and lucide are available in the scope
-		    const bonusBarsContainer = document.getElementById('bonus-bars');
-		    if (!bonusBarsContainer) return;
-			console.log(`Bonus bar container is NOT NULL`);
-
-		    // Use the state-manager functions to get the live bonus values
-		    const remainingSubmissionBonusSecs = getProblemBonusTimerValue();
-		    const remainingPromptBonusSecs = getPromptBonusTimerValue();
-		    
-		    let displaySubmissionBonus = "N/A";
-		    let displayPromptBonus = "N/A";
-
-			console.log(`state: ${JSON.stringify(state)}`);
-			console.log(`now: ${Date.now()}`);
-			console.log(`ela: ${state.serverAsOfMillisSinceStart? state.serverAsOfMillisSinceStart : -1}`);
-			console.log(`asf: ${state.serverArenaStateFetchedAt? state.serverArenaStateFetchedAt : -1}`);
-			const millisUntilStart = -state.serverAsOfMillisSinceStart - (Date.now() - state.serverArenaStateFetchedAt);
-			console.log(`mus: ${millisUntilStart}`);
-			if (millisUntilStart <= 0) {
-				state.isContestActive = true;
-			}
-		    // This section remains as is, but now relies on the isContestActive state.
-		    if (state.isContestActive) {
-		        displaySubmissionBonus = `${remainingSubmissionBonusSecs.toFixed(0)} s`;
-		        displayPromptBonus = `${remainingPromptBonusSecs.toFixed(1)} s`;
-		    } else {
-		        // Calculate pre-contest countdown
-		        const totalSeconds = Math.max(0, Math.floor(millisUntilStart / 1000));
-		        const minutes = Math.floor(totalSeconds / 60);
-		        const seconds = totalSeconds % 60;
-		        const contestStartsInText = `${minutes}m ${seconds}s`;
-		        displaySubmissionBonus = `Starts in ${contestStartsInText}`;
-		        displayPromptBonus = "N/A"; // No prompt speed before contest starts
-		    }
-
-		    // You can now safely remove the old manual calculations for `dynamicMillisSince...`
-
-		    const cMaxPrompts = state.arenaState ? state.arenaState.cMaxPrompts : 0;
-		    const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
-		    const cMaxProblemSpeed = state.arenaState ? state.arenaState.cMaxProblemSpeed : 0;
-		    const cMaxPromptSpeed = state.arenaState ? state.arenaState.cMaxPromptSpeed : 0;
-		    const currentAccuracy = state.arenaState ? state.arenaState.currentAccuracy : 0; 
-
-		    const bonusData = [
-		        { 
-		            title: 'Time Elapsed', 
-		            icon: 'clock', 
-		            value: remainingSubmissionBonusSecs, 
-		            displayValue: displaySubmissionBonus, 
-		            max: cMaxProblemSpeed, 
-		            unit: '', 
-		            color: 'sky-400', 
-		            id: 'time-elapsed-bar', 
-		            showProgress: state.isContestActive 
-		        },
-		        { 
-		            title: 'Prompts Left', 
-		            icon: 'message-square', 
-		            value: cMaxPrompts - promptsUsed, 
-		            displayValue: cMaxPrompts - promptsUsed, 
-		            max: cMaxPrompts, 
-		            unit: '', 
-		            color: 'teal-400', 
-		            id: 'prompts-left-bar', 
-		            showProgress: true 
-		        },
-		        { 
-		            title: 'Prompt Speed', 
-		            icon: 'fast-forward', 
-		            value: remainingPromptBonusSecs, 
-		            displayValue: displayPromptBonus, 
-		            max: cMaxPromptSpeed, 
-		            unit: '', 
-		            color: 'yellow-400', 
-		            id: 'prompt-speed-bar', 
-		            showProgress: state.isContestActive && remainingPromptBonusSecs > 0
-		        },
-		        { 
-		            title: 'Accuracy', 
-		            icon: 'clipboard-check', 
-		            value: currentAccuracy, 
-		            displayValue: currentAccuracy, 
-		            max: 100, 
-		            unit: '%', 
-		            color: 'green-400', 
-		            id: 'accuracy-bar', 
-		            showProgress: true 
-		        },
-		    ];
-
-			console.log(`Rendering bonus bar container`);
-		    bonusBarsContainer.innerHTML = bonusData.map(bonus => {
-		        let percentage = 0;
-		        let progressColor = 'bg-gray-500';
-				console.log(`Rendering bonus bar: ${bonus.title}`);
-		        if (bonus.showProgress && bonus.max > 0) {
-		            if (bonus.title === 'Prompts Left' || bonus.title === 'Accuracy') {
-		                percentage = (Math.max(0, bonus.value) / bonus.max) * 100;
-		                progressColor = percentage > 60 ? 'bg-green-500' : percentage > 30 ? 'bg-yellow-500' : 'bg-red-500';
-		            } else if (bonus.title === 'Time Elapsed' || bonus.title === 'Prompt Speed') {
-		                percentage = (Math.max(0, bonus.value) / bonus.max) * 100;
-		                progressColor = percentage > 60 ? 'bg-green-500' : percentage > 30 ? 'bg-yellow-500' : 'bg-red-500';
-		            }
-		        }
-		        percentage = Math.max(0, Math.min(100, percentage)); 
-
-		        return `
-		            <div class="flex-1 flex flex-col items-center gap-1">
-		                <div class="flex items-center gap-1">
-		                    <i data-lucide="${bonus.icon}" class="w-5 h-5 text-${bonus.color}"></i>
-		                    <span class="font-medium">${bonus.title}</span>
-		                </div>
-		                <div class="w-full bg-gray-700 rounded-full h-2.5 relative">
-		                    <div id="${bonus.id}" class="h-2.5 rounded-full transition-all duration-300 ${progressColor}" style="width: ${percentage}%;"></div>
-		                </div>
-		                <div class="text-sm font-mono text-gray-400">
-		                    ${bonus.displayValue}${bonus.unit}
-		                </div>
-		            </div>
-		        `;
-		    }).join('');
-		    lucide.createIcons(); 
-		};
-
-        /**
-         * Renders the score widget on the right panel.
-         */
-        const renderScoreWidget = () => {			
-			scoreWidget = document.getElementById('score-widget');
-            if (!scoreWidget) return; 
-
-            const currentScore = state.arenaState ? state.arenaState.score : 0;
-            const maxAccuracyAttained = state.arenaState ? state.arenaState.maxAccuracyAttained : 0;
-            const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
-            
-            // Calculate current elapsed contest time for the score widget display
-            let elapsedContestTimeForWidget = "N/A";
-            if (state.isContestActive && state.serverArenaStateFetchedAt !== null && state.serverAsOfMillisSinceStart !== null) {
-                const clientTimeSinceLastArenaStateFetch = Date.now() - state.serverArenaStateFetchedAt;
-                const dynamicMillisSinceStart = state.serverAsOfMillisSinceStart + clientTimeSinceLastArenaStateFetch;
-                elapsedContestTimeForWidget = (Math.max(0, dynamicMillisSinceStart) / 1000).toFixed(0) + ' s';
-            }
-             
-            scoreWidget.innerHTML = `
-                <div class="flex items-center gap-2 mb-2">
-                    <i data-lucide="trophy" class="w-6 h-6 text-yellow-400"></i>
-                    <h2 class="font-bold text-lg">Current Score</h2>
-                </div>
-                <div class="flex flex-col gap-2 text-sm">
-                    <div class="flex items-center justify-between">
-                        <span>Total Score</span>
-                        <span id="overall-score" class="text-purple-400 font-bold text-xl">${currentScore} pts</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span>Max Accuracy</span>
-                        <span class="text-green-400 font-bold">${maxAccuracyAttained} %</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span>Prompts Used</span>
-                        <span class="text-yellow-400 font-bold">${promptsUsed}</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span>Time Elapsed</span>
-                        <span class="text-blue-400 font-bold">${elapsedContestTimeForWidget}</span>
-                    </div>
-                </div>
-            `;
-            lucide.createIcons(); 
-        };
-
-        /**
-         * Renders the tabs for the output files.
-         */
-        const renderEditorTabs = () => {
-            if (!outputTabsContainer) return; 
-
-			console.log('rendering editor tabs');
-            let filesToDisplay = Object.keys(state.geminiOutput ?? {});
-
-            // If geminiOutput is empty, populate from problemMetadata.targetPaths for initial view
-            if (filesToDisplay.length === 0 && state.problemMetadata && state.problemMetadata.targetPaths) {
-				console.log('No files yet');
-                filesToDisplay = Object.keys(state.problemMetadata.targetPaths);
-                // Ensure initial activeTab is set if geminiOutput was empty but targetPaths exist
-                if (!state.activeTab && filesToDisplay.length > 0) {
-                    state.activeTab = state.gemini;//filesToDisplay[0];
-                }
-            }
-
-			console.log('Adding gemini tab');
-			const isActiveG = state.activeTab === 'Gemini Response';
-			const activeClassesG = isActiveG ? 'text-purple-400 border-b-2 border-purple-400' : 'text-gray-400 hover:text-white';
-			outputTabsContainer.innerHTML = `
-			                    <button class="flex items-center gap-2 py-2 px-4 border-r border-gray-700 transition-colors ${activeClassesG}">
-			                        <i data-lucide="file-text" class="w-4 h-4"></i>
-			                        <span>Gemini Response</span>
-			                    </button>
-			                `;
-            outputTabsContainer.innerHTML += filesToDisplay.map(fileName => {
-				console.log(`adding ${fileName} tab`);
-                const isActive = state.activeTab === fileName;
-                const activeClasses = isActive ? 'text-purple-400 border-b-2 border-purple-400' : 'text-gray-400 hover:text-white';
-                const icon = fileName.endsWith('.js') || fileName.endsWith('.java') || fileName.endsWith('.py') ? 'file-code' : 'file-text';
-                return `
-                    <button class="flex items-center gap-2 py-2 px-4 border-r border-gray-700 transition-colors ${activeClasses}" data-file-name="${fileName}">
-                        <i data-lucide="${icon}" class="w-4 h-4"></i>
-                        <span>${fileName}</span>
-                    </button>
-                `;
-            }).join('');
-            lucide.createIcons(); 
-        };
-
-        /**
-         * Renders the content of the active editor tab.
-         */
-        const renderEditorContent = () => {
-            if (!editorContent) return; 
-			if (!state) return;
-			if (!state.geminiOutput) return;
-			if (!state.activeTab) return;
-			
-			let content;
-			if (state.geminiOutput[state.activeTab]) {		
-	            content = state.geminiOutput ? (state.geminiOutput[state.activeTab] || '') : ''; // Fallback to empty string
-			} else {
-				content = state.gemini;
-			}
-            editorContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono">${content}</pre>`;
-        };
-        
-
-				// --- Modal & API Call Logic ---
-				const fileTreeContainer = document.getElementById('sidebar-content');
-				const fileModal = document.getElementById('fileModal');
-				const modalTitle = document.getElementById('modalTitle');
-				const modalContent = document.getElementById('modalContent');
-				const closeModalBtn = document.getElementById('closeModalBtn');
-
-				// Function to show the modal with a loading message
-				const showLoadingModal = (title) => {
-				    modalTitle.textContent = title;
-				    modalContent.textContent = "Loading file content...";
-				    fileModal.classList.remove('hidden');
-				};
-
-				// Function to update the modal with downloaded content
-				const updateModalWithContent = (content) => {
-				    modalContent.textContent = content;
-				    lucide.createIcons();
-				};
-
-				// Event listener for double-clicking on a file
-				fileTreeContainer.addEventListener('dblclick', async (event) => {
-					console.log("File double-clicked");
-				    const targetElement = event.target.closest('li[data-filepath]');
-				    if (targetElement) {
-						console.log("target element found");
-				        const filePath = targetElement.dataset.filepath;
-						const contestId = state.contestId;
-						console.log(filePath)
-				        showLoadingModal(filePath);
-
-						const url = `admin/contests/${contestId}/srcFile`;
-						try {
-				            const fileContents = await callAPI('POST', url, filePath);
-				            updateModalWithContent(fileContents);
-				        } catch (error) {
-				            updateModalWithContent(`Error: ${error.message}`);
-				        }
-				    }
-				});
-
-				// Event listener to close the modal
-				closeModalBtn.addEventListener('click', () => {
-				    fileModal.classList.add('hidden');
-				});
-		        
-		        /**
-		         * Updates the problem/structure content in the left sidebar.
-		         */
-		        const renderSidebarContent = () => {
-		            if (!sidebarContent || !problemTabBtn || !structureTabBtn) return; 
-
-		            const defaultProblemDescription = `
-		# Vibe Coding Challenge
-		### **Challenge Description**
-		Your task is to create a dynamic web application that displays a real-time clock and a motivational quote. The quote should be fetched from an external API.
-
-		### **Project Structure**
-		- \`index.html\`: Main HTML file.
-		- \`style.css\`: Custom styling for the app.
-		- \`script.js\`: Core logic for fetching the quote and updating the clock.
-
-		**Hints:**
-		- Use the \`fetch\` API to get data from a public quote API.
-		- Update the clock using \`setInterval\`.
-		`;
-		            if (state.activeLeftTab === 'problem') {
-		                sidebarContent.innerHTML = `<pre class="whitespace-pre-wrap text-sm leading-relaxed font-mono p-4">${
-		                    state.problemMetadata && state.problemMetadata.problemStatement && state.problemMetadata.problemStatement.trim() !== ''
-		                    ? state.problemMetadata.problemStatement 
-		                    : defaultProblemDescription
-		                }</pre>`;
-		            } else {
-		                // Check if projectStructure exists and is not empty
-		                if (state.projectStructure && Object.keys(state.projectStructure).length > 0) {
-		                    sidebarContent.innerHTML = generateFileTreeHtml(state.projectStructure);
-		                } else {
-		                    sidebarContent.innerHTML = `<p class="p-4 text-center text-gray-500">Project structure not available.</p>`;
-		                }
-		            }
-		            lucide.createIcons();
-		        };
-
-
-		/**
-         * Sets the classes for the buttons based on the current step.
-         */
-        const updateButtonLayout = () => {
-            if (!generateBtn || !testBtn || !submitBtn) return;
-
-            const baseClasses = 'flex items-center justify-center p-2 rounded-md transition-all duration-300 font-medium disabled:bg-gray-600 disabled:cursor-not-allowed';
-            const primaryClasses = 'flex-1 text-base h-12';
-            const secondaryClasses = 'flex-grow text-sm h-10';
-
-            generateBtn.className = `${baseClasses} bg-purple-600 text-white hover:bg-purple-700`;
-            testBtn.className = `${baseClasses} bg-sky-600 text-white hover:bg-sky-700`;
-            submitBtn.className = `${baseClasses} bg-green-600 text-white hover:bg-green-700`;
-
-            if (state.step === 'prompt') {
-                generateBtn.classList.add(...primaryClasses.split(' '));
-                testBtn.classList.add(...secondaryClasses.split(' '));
-                submitBtn.classList.add(...secondaryClasses.split(' '));
-            } else if (state.step === 'test') {
-                generateBtn.classList.add(...secondaryClasses.split(' '));
-                testBtn.classList.add(...primaryClasses.split(' '));
-                submitBtn.classList.add(...secondaryClasses.split(' '));
-            } else if (state.step === 'submit') {
-                generateBtn.classList.add(...secondaryClasses.split(' '));
-                testBtn.classList.add(...primaryClasses.split(' '));
-                submitBtn.classList.add(...secondaryClasses.split(' '));
-            }
-        };
-                
-        /**
-         * The main render function to update the entire UI.
-         */
-        const renderUI = () => {
-			console.log('DOM Elements:', { body, sidebarContainer, bonusBarsContainer, scoreWidget, outputTabsContainer, editorContent });
-            if (!body || !sidebarContainer || !openSidebarBtn || !closeSidebarBtn || !themeToggleBtn || !problemTabBtn || !structureTabBtn || !navDashboardBtn || !navRegisterBtn || !headerUserDisplay) {
-                console.log("renderUI: One or more critical DOM elements are missing.");
-                return; 
-            }
-
-            body.className = `flex flex-col h-screen overflow-hidden font-sans antialiased transition-colors duration-300 ${state.theme === 'dark' ? 'bg-gray-900 text-gray-100' : 'bg-gray-100 text-gray-900'}`;
-            
-            document.querySelectorAll('.bg-gray-800').forEach(el => el.classList.toggle('bg-gray-200', state.theme === 'light'));
-            document.querySelectorAll('.border-gray-700').forEach(el => el.classList.toggle('border-gray-300', state.theme === 'light'));
-            document.querySelectorAll('.bg-gray-900').forEach(el => el.classList.toggle('bg-gray-50', state.theme === 'light'));
-            document.querySelectorAll('.hover\\:bg-gray-700').forEach(el => el.classList.toggle('hover:bg-gray-300', state.theme === 'light'));
-
-			
-            //sidebarContainer.classList.toggle('sidebar', state.isSidebarOpen);
-            //sidebarContainer.classList.toggle('closed', !state.isSidebarOpen);
-            //openSidebarBtn.classList.toggle('hidden', state.isSidebarOpen);
-            
-            themeToggleBtn.innerHTML = `<i data-lucide="${state.theme === 'dark' ? 'moon' : 'sun'}" class="w-5 h-5"></i>`;
-
-            problemTabBtn.className = `py-2 px-4 rounded-md transition-colors ${state.activeLeftTab === 'problem' ? 'bg-purple-600 text-white' : 'hover:bg-gray-700'}`;
-            structureTabBtn.className = `py-2 px-4 rounded-md transition-colors ${state.activeLeftTab === 'structure' ? 'bg-purple-600 text-white' : 'hover:bg-gray-700'}`;
-
-            navDashboardBtn.className = `py-2 px-4 rounded-md transition-colors ${state.currentPage === 'dashboard' && state.isUserRegistered ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'} ${!state.isUserRegistered ? 'opacity-50 cursor-not-allowed' : ''}`;
-//            console.log(`is user registered: ${state.isUserRegistered}`)
-			navDashboardBtn.disabled = !state.isUserRegistered; 
-
-            navRegisterBtn.className = `py-2 px-4 rounded-md transition-colors ${state.currentPage === 'register' ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'}`;
-
-            if (registerContestIdInput) registerContestIdInput.value = state.contestId; 
-            if (registerUserIdInput) registerUserIdInput.value = state.userId;
-            
-            headerUserDisplay.textContent = state.registeredUserId ? `User: ${state.registeredUserId}` : '';
-
-//			console.log("rendering bonus bars");
-            renderBonusBars();
-//			console.log("rendering score widget");
-            renderScoreWidget();
-//			console.log("rendering editor tabs");
-            renderEditorTabs();
-//			console.log("rendering editor content");
-            renderEditorContent();
-//			console.log("rendering sidebar content");
-            renderSidebarContent();
-//			console.log("rendering button layout");
-            updateButtonLayout();
-
-			const promptsUsed = state.arenaState ? state.arenaState.promptsUsed : 0;
-
-//			console.log("checking for active contest");
-            // Disable prompt, test, submit buttons if contest is not active
-            if (generateBtn) {
-				console.log(`value of promptsUsed = ${promptsUsed}`);
-				generateBtn.disabled = (state.isLoading || !state.isContestActive) && (promptsUsed <= state.cMaxPrompts);
-			}
-            if (testBtn) testBtn.disabled = state.isLoading || !state.isContestActive;
-            if (submitBtn) submitBtn.disabled = state.isLoading || !state.isContestActive;
-
-            lucide.createIcons(); 
-			console.log("completing render");
-        };
-
-
-		function startContestEndTimer() {
-			if (state.isContestActive) {
-				const clientTimeSinceLastArenaStateFetch = Date.now() - state.serverArenaStateFetchedAt;
-				const dynamicMillisSinceStart = state.serverAsOfMillisSinceStart + clientTimeSinceLastArenaStateFetch;
-				const elapsedContestTime = (Math.max(0, dynamicMillisSinceStart) / 1000).toFixed(0) + ' s';
-								
-				const howLong = state.contestState.endTimeMillis/1000 - elapsedContestTime;
-				const timeoutId = setTimeout(() => {
-				    console.log('setting popup');
-			  		showAlert(`${contestId} Has Ended`);
-					promptInput.disabled = true;
-					generateBtn.disabled = true;					
-					testBtn.disabled = true;					
-					submitBtn.disabled = true;					
-				}, howLong);
-			}
-		}
-        // --- Initializations and Event Listeners ---
-
-		        // --- Event Listeners ---
-		        document.addEventListener('DOMContentLoaded', () => {
-		            body = document.body;
-		            sidebarContainer = document.getElementById('sidebar-container');
-		            sidebarContent = document.getElementById('sidebar-content');
-		            openSidebarBtn = document.getElementById('open-sidebar-btn');
-		            closeSidebarBtn = document.getElementById('close-sidebar-btn');
-		            themeToggleBtn = document.getElementById('theme-toggle-btn');
-		            problemTabBtn = document.getElementById('problem-tab');
-		            structureTabBtn = document.getElementById('structure-tab');
-		            promptInput = document.getElementById('prompt-input');
-		            generateBtn = document.getElementById('generate-btn');
-		            generateIcon = document.getElementById('generate-icon');
-		            generateText = document.getElementById('generate-text');
-		            testBtn = document.getElementById('test-btn');
-		            submitBtn = document.getElementById('submit-btn');
-		            outputTabsContainer = document.getElementById('output-tabs-container');
-		            editorContent = document.getElementById('editor-content');
-		            bonusBarsContainer = document.getElementById('bonus-bars');
-		            scoreWidget = document.getElementById('score-widget');
-		            buildLogElement = document.getElementById('build-log');
-		            loadingIndicator = document.getElementById('loading-indicator');
-					regLoadingIndicator = document.getElementById('loading-indicator');
-		            navDashboardBtn = document.getElementById('nav-dashboard-btn');
-		            navRegisterBtn = document.getElementById('nav-register-btn');
-		            dashboardPage = document.getElementById('dashboard-page');
-		            registerPage = document.getElementById('register-page');
-		            registerContestIdInput = document.getElementById('registerContestId');
-		            registerUserIdInput = document.getElementById('registerUserId');
-		            // Corrected document.getElementById() call
-		            registerUserBtn = document.getElementById('registerUserBtn');
-					joinUserBtn = document.getElementById('joinUserBtn');
-		            promptTextarea = document.getElementById('prompt-input'); 
-		            aiReplyTextarea = document.getElementById('ai-reply-textarea'); 
-		            promptResponseOutput = document.getElementById('promptResponseOutput');
-		            testResponseOutput = document.getElementById('testResponseOutput');
-		            submitResponseOutput = document.getElementById('submitResponseOutput');
-		            headerUserDisplay = document.getElementById('header-user-display');
-					currentContestNameElement = document.getElementById('currentContestName');
-					currentContestStartTimeElement = document.getElementById('currentContestStartTime');
-
-					fetchCurrentContest(currentContestNameElement, currentContestStartTimeElement, registerContestIdInput);
-		            showPage('register', dashboardPage, registerPage);
-					renderUI(); 
-		            lucide.createIcons(); 
-		            
-		            navDashboardBtn.addEventListener('click', () => {
-						console.log(`showing dashboard`);
-						showPage('dashboard', dashboardPage, registerPage);
-						renderUI(); 
-					});
-					
-		            navRegisterBtn.addEventListener('click', () => {
-						showPage('register', dashboardPage, registerPage);
-						renderUI(); 
-					});
-
-		            openSidebarBtn.addEventListener('click', () => {
-		                state.isSidebarOpen = true;
-		                renderUI();
-		            });
-		            closeSidebarBtn.addEventListener('click', () => {
-		                state.isSidebarOpen = false;
-		                renderUI();
-		            });
-
-		            themeToggleBtn.addEventListener('click', () => {
-		                state.theme = state.theme === 'dark' ? 'light' : 'dark';
-		                renderUI();
-		            });
-
-		            problemTabBtn.addEventListener('click', () => {
-		                state.activeLeftTab = 'problem';
-		                renderUI();
-		            });
-		            structureTabBtn.addEventListener('click', () => {
-		                state.activeLeftTab = 'structure';
-		                renderUI();
-		            });
-		            
-		            outputTabsContainer.addEventListener('click', (event) => {
-		                const button = event.target.closest('button');
-		                if (button) {
-		                    const fileName = button.dataset.fileName;
-		                    if (fileName) {
-		                        state.activeTab = fileName;
-		                        renderUI();
-		                    } else {
-								state.activeTab = "gemini";
-								renderUI();
-							}
-		                }
-		            });
-
-					registerUserBtn.addEventListener('click', async () => {
-					    const contestId = registerContestIdInput.value;
-					    const userId = registerUserIdInput.value;
-					    const url = `admin/contests/${contestId}/users/${userId}/register`;
-					    console.log(`registering ${userId} for ${contestId} at ${url}`);
-					    try {
-					        await callApi('POST', url, null);
-					        showAlert(`Successfully registered user ${userId} for contest ${contestId}.`);
-					        //await processContestEntry(contestId, userId);
-					    } catch (error) {
-					        console.error(`Error registering: ${error}`);
-					        showAlert(`Failed to register user: ${error.message}`);
-					        state.isUserRegistered = false;
-					        state.registeredUserId = null;
-					        if (state.countdownIntervalId) clearInterval(state.countdownIntervalId);
-					        state.countdownIntervalId = null;
-					        renderUI();
-					    }
-					});
-
-					joinUserBtn.addEventListener('click', async () => { 
-						const contestId = registerContestIdInput.value;
-						const userId = registerUserIdInput.value;
-						const url = `admin/contests/${contestId}/users/${userId}/register`;
-						console.log(`registering ${userId} for ${contestId} at ${url}`);
-						try {
-						    const responseText = await callApi('POST', url, null); 
-						    showAlert(responseText); 
-						    state.isUserRegistered = true;
-							state.currentPage = 'dashboard';
-						    state.registeredUserId = userId;
-						    state.contestId = contestId; 
-						    state.userId = userId; // Ensure state.userId is also updated
-						    showPage('dashboard', dashboardPage, registerPage); 
-							console.log(`loading contestant states`);
-						    await loadAllContestantStates(contestId, userId); // Await this to ensure problemMetadata and arenaState are loaded
-							console.log(`final initial state: ${JSON.stringify(state)}`)
-						    // After problemMetadata is loaded, initialize geminiOutput with empty target files
-						    if (state.problemMetadata && state.problemMetadata.targetPaths) {
-								console.log(`initializing gemini output`);
-						        state.geminiOutput = {}; // Clear previous (mock) artifacts
-						        let firstTargetPath = null;
-						        for (const fileName in state.problemMetadata.targetPaths) {
-									console.log(`initializing ${state.problemMetadata.targetPaths}`);
-						            state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
-						            if (firstTargetPath === null) {
-						                firstTargetPath = fileName;
-						            }
-						        }
-						        if (!state.activeTab && firstTargetPath) {
-						            state.activeTab = firstTargetPath;
-						        }
-						    }
-							console.log(`re-rendering`);
-						    renderUI(); // Render after full state initialization
-						    
-							console.log(`starting timers`);
-						    // Start the visual countdown timer for the contest if not already running
-						    // This interval now runs continuously for all dynamic UI updates
-						    if (!state.countdownIntervalId) {
-						        state.countdownIntervalId = setInterval(renderUI, 1000); 
-						    }
-							console.log(`completing regsitration`);
-
-
-						} catch (error) {
-							console.log(`Error registering: ${error}`);
-						    state.isUserRegistered = false; 
-						    state.registeredUserId = null;
-						    // Ensure intervals are cleared if registration fails
-						    if (state.countdownIntervalId) clearInterval(state.countdownIntervalId);
-						    state.countdownIntervalId = null;
-						    renderUI(); 
-						}					
-					});
-					
-		            registerUserBtn.addEventListener('click', async () => {
-		                const contestId = registerContestIdInput.value;
-		                const userId = registerUserIdInput.value;
-		                const url = `admin/contests/${contestId}/users/${userId}/register`;
-						console.log(`registering ${userId} for ${contestId} at ${url}`);
-		                try {
-		                    const responseText = await callApi('POST', url, null); 
-		                    showAlert(responseText); 
-		                    state.isUserRegistered = true;
-							state.currentPage = 'dashboard';
-		                    state.registeredUserId = userId;
-		                    state.contestId = contestId; 
-		                    state.userId = userId; // Ensure state.userId is also updated
-		                    showPage('dashboard', dashboardPage, registerPage); 
-							console.log(`loading contestant states`);
-		                    await loadAllContestantStates(contestId, userId); // Await this to ensure problemMetadata and arenaState are loaded
-							console.log(`final initial state: ${JSON.stringify(state)}`)
-		                    // After problemMetadata is loaded, initialize geminiOutput with empty target files
-		                    if (state.problemMetadata && state.problemMetadata.targetPaths) {
-								console.log(`initializing gemini output`);
-								state.gemini = '';
-		                        state.geminiOutput = {}; // Clear previous (mock) artifacts
-		                        let firstTargetPath = null;
-		                        for (const fileName in state.problemMetadata.targetPaths) {
-									console.log(`initializing ${state.problemMetadata.targetPaths}`);
-		                            state.geminiOutput[fileName] = ''; // Initialize with empty content for target files
-		                            if (firstTargetPath === null) {
-		                                firstTargetPath = fileName;
-		                            }
-		                        }
-		                        if (!state.activeTab && firstTargetPath) {
-		                            state.activeTab = firstTargetPath;
-		                        }
-		                    }
-							console.log(`re-rendering`);
-		                    renderUI(); // Render after full state initialization
-		                    
-							console.log(`starting timers`);
-		                    // Start the visual countdown timer for the contest if not already running
-		                    // This interval now runs continuously for all dynamic UI updates
-		                    if (!state.countdownIntervalId) {
-		                        state.countdownIntervalId = setInterval(renderUI, 1000); 
-		                    }
-							console.log(`completing regsitration`);
-
-
-		                } catch (error) {
-							console.log(`Error registering: ${error}`);
-		                    state.isUserRegistered = false; 
-		                    state.registeredUserId = null;
-		                    // Ensure intervals are cleared if registration fails
-		                    if (state.countdownIntervalId) clearInterval(state.countdownIntervalId);
-		                    state.countdownIntervalId = null;
-		                    renderUI(); 
-		                }
-		            });
-
-					console.log(`adding event listeners for contest controls`);
-		            generateBtn.addEventListener('click', generateCode);
-		            testBtn.addEventListener('click', testCode);
-		            submitBtn.addEventListener('click', submitScore);
-
-		            registerContestIdInput.addEventListener('change', () => { state.contestId = registerContestIdInput.value; });
-		            registerUserIdInput.addEventListener('change', () => { state.userId = registerUserIdInput.value; });
-					
-					startContestEndTimer();
-		        });
-
-
-	//	This code adds the `fetchProjectStructure` function and calls it from within the `registerUserBtn`'s event listener. This ensures the project tree is loaded as soon as a user successfully registers for a contest.    </script>
+    <!-- Alert Modal -->
+    <div class="modal" id="alertModal">
+        <div class="modal-content">
+            <p id="alertMessage" style="margin-bottom: 20px; text-align: center; font-size: 14px;"></p>
+            <button class="btn btn-primary" id="alertOk" style="width: 100%;"
+                onclick="document.getElementById('alertModal').style.display='none';">OK</button>
+        </div>
+    </div>
+
+    <!-- JavaScript Modules -->
+    <script type="module" src="js/arena-ui.js"></script>
+    <!-- Status Bar Mock for Testing (comment out for production) -->
+    <script type="module" src="js/bonus-bar-mock.js"></script>
 </body>
+
 </html>

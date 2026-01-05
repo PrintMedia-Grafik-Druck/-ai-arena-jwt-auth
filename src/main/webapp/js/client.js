@@ -1,4 +1,33 @@
-import { showAlert } from './globals.js';
+/**
+ * Arena API Client Module
+ * Handles all API communication with the backend
+ */
+
+// Local showAlert function - can be overridden by importing module
+let alertHandler = (message) => {
+    console.warn('API Error:', message);
+    // Try to use DOM alert modal if available
+    const alertMessage = document.getElementById('alertMessage');
+    const alertModal = document.getElementById('alertModal');
+    if (alertMessage && alertModal) {
+        alertMessage.innerText = message;
+        alertModal.style.display = 'flex';
+    } else {
+        console.error('Alert:', message);
+    }
+};
+
+/**
+ * Set a custom alert handler
+ * @param {Function} handler - Function that takes a message string
+ */
+export function setAlertHandler(handler) {
+    alertHandler = handler;
+}
+
+function showAlert(message) {
+    alertHandler(message);
+}
 
 /**
  * Automatically deduce the API base URL from the current page location.
@@ -25,11 +54,12 @@ const API_BASE_URL = getApiBaseUrl();
  * @param {string} method HTTP method (GET, POST).
  * @param {string} path API endpoint path.
  * @param {any} [body=null] Request body for POST. Will be stringified if object, or sent as plain text.
+ * @param {boolean} [silent=false] If true, don't show alerts on errors.
  * @returns {Promise<Object>} JSON response from the API.
  */
-export async function callApi(method, path, body = null) {
+export async function callApi(method, path, body = null, silent = false) {
     const headers = {
-        'Accept': 'application/json, text/plain, */*' 
+        'Accept': 'application/json, text/plain, */*'
     };
 
     const config = {
@@ -52,33 +82,33 @@ export async function callApi(method, path, body = null) {
 
         if (!response.ok) {
             const errorText = await response.text();
-            showAlert(`Error ${response.status}: ${errorText || response.statusText}`);
+            if (!silent) {
+                showAlert(`Error ${response.status}: ${errorText || response.statusText}`);
+            }
             throw new Error(`HTTP error! status: ${response.status}, message: ${errorText}`);
         }
 
         const contentType = response.headers.get("content-type");
-        
-        if (path.includes("/new") || path.includes("/register")) { 
+
+        if (path.includes("/new") || path.includes("/register")) {
             return await response.text();
-        } 
+        }
         else if (contentType && contentType.includes("application/json")) {
             try {
-                return await response.json(); 
+                return await response.json();
             } catch (jsonParseError) {
                 console.warn(`JSON parse failed for path: ${path}. Server responded with: '${await response.text()}'`);
-                return await response.text(); 
+                return await response.text();
             }
-        } 
+        }
         else {
             return await response.text();
         }
     } catch (error) {
         console.error(`API call ${method} ${path} failed:`, error);
-        if (!error.message.includes("HTTP error")) { 
+        if (!silent && !error.message.includes("HTTP error")) {
             showAlert(`API call failed: ${error.message}`);
         }
         throw error;
     }
 }
-
-

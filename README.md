@@ -569,6 +569,66 @@ Get-Content C:\tomcat9\logs\catalina.out -Wait -Tail 50
 
 ---
 
+## UI Testing & Fallback Mode
+
+### Mock Data System
+
+When backend is unavailable, the UI uses **fallback mock data** to allow testing.
+
+**Location:** `js/arena-mock.js`
+
+**Global Control:** `js/globals.js`
+```javascript
+export const USE_FALLBACK = true;   // Use mock data when API fails
+export const USE_FALLBACK = false;  // Let errors propagate (production)
+```
+
+### Status Bar Debug Panel
+
+A visual debug panel for testing status bars (time, prompts, accuracy, score).
+
+**Location:** `js/bonus-bar-mock.js`
+
+**To Disable:**
+```javascript
+// In js/bonus-bar-mock.js, line 19
+const DEBUG_PANEL_ENABLED = false;  // Set to false to hide panel
+```
+
+**Or remove from HTML:**
+```html
+<!-- Comment out this line in arena.html -->
+<!-- <script type="module" src="js/bonus-bar-mock.js"></script> -->
+```
+
+### Debug Panel Features
+
+| Button | Action |
+|--------|--------|
+| ▶️ Start Timer | Start contest countdown |
+| ⏸️ Stop Timer | Pause timer |
+| ⏱️ Expire Time | Set time to 0 (end contest) |
+| 💬 Use Prompt | Decrement prompt count |
+| 🧪 Run Test (75%) | Set accuracy to 75% |
+| ✅ Run Test (100%) | Set accuracy to 100% |
+| ➕ Add 10K Score | Add 10,000 points |
+| 🎬 Demo Mode | Auto-simulate contest |
+| 🔄 Reset All | Reset all states |
+
+### Console Commands
+
+```javascript
+window.statusBarMock.startTimer()     // Start timer
+window.statusBarMock.expireTime()     // End contest immediately
+window.statusBarMock.usePrompt()      // Use a prompt
+window.statusBarMock.runTest(85)      // Set 85% accuracy
+window.statusBarMock.reset()          // Reset all
+window.statusBarMock.showPanel()      // Show debug panel
+window.statusBarMock.hidePanel()      // Hide debug panel
+```
+
+---
+
 ## Development Workflow
 
 ### Hot Reload for Rapid Development
