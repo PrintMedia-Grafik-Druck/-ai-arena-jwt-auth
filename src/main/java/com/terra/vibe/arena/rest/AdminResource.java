@@ -30,7 +30,8 @@ import java.util.List;
 @Consumes(MediaType.APPLICATION_JSON)
 public class AdminResource {
 
-    // Ideally, AdminAPI would be injected using a DI framework (e.g., HK2, Spring, Guice)
+    // Ideally, AdminAPI would be injected using a DI framework (e.g., HK2, Spring,
+    // Guice)
     // For simplicity in this example, we'll instantiate it directly.
     private final AdminAPI adminAPI;
 
@@ -42,12 +43,33 @@ public class AdminResource {
     }
 
     /**
+     * Retrieves all contests.
+     * GET /api/admin/contests
+     * 
+     * @return A list of all ContestState objects.
+     */
+    @GET
+    @Path("/contests")
+    public Response getAllContests() {
+        try {
+            java.util.List<ContestState> contests = adminAPI.getAllContestsAsList();
+            return Response.ok(contests).build();
+        } catch (IOException e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
+                    .build();
+        }
+    }
+
+    /**
      * Creates a new contest.
      * POST /api/admin/contests/{contestId}/new
-     * @param contestId The ID of the new contest.
+     * 
+     * @param contestId             The ID of the new contest.
      * @param contestLocalStartTime The start time of the contest in milliseconds.
-     * @param contestLength The length of the contest in milliseconds.
-     * @param problemMetadata A string containing problem metadata (e.g., JSON string).
+     * @param contestLength         The length of the contest in milliseconds.
+     * @param problemMetadata       A string containing problem metadata (e.g., JSON
+     *                              string).
      * @return Response indicating success or failure.
      */
     @POST
@@ -64,14 +86,15 @@ public class AdminResource {
         } catch (Exception e) {
             e.printStackTrace();
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error creating contest: " + e.getMessage())
-                           .build();
+                    .entity("Server error creating contest: " + e.getMessage())
+                    .build();
         }
     }
 
     /**
      * Retrieves the state of a specific contest.
      * GET /api/admin/contests/{contestId}/state
+     * 
      * @param contestId The ID of the contest.
      * @return The ContestState object.
      */
@@ -83,14 +106,16 @@ public class AdminResource {
             return Response.ok(contestState).build();
         } catch (IOException e) {
             return Response.status(Response.Status.NOT_FOUND)
-                           .entity("Contest state not found or server error: " + e.getMessage())
-                           .build();
+                    .entity("Contest state not found or server error: " + e.getMessage())
+                    .build();
         }
     }
 
     /**
-     * Retrieves the source folder contents for a specific contest, based on its ProblemMetadata.
+     * Retrieves the source folder contents for a specific contest, based on its
+     * ProblemMetadata.
      * GET /api/admin/contests/{contestId}/srcContents
+     * 
      * @param contestId The ID of the contest.
      * @return A Hashtable mapping file paths to file contents.
      */
@@ -103,8 +128,8 @@ public class AdminResource {
         } catch (IOException e) {
             e.printStackTrace();
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error retrieving source contents: " + e.getMessage())
-                           .build();
+                    .entity("Server error retrieving source contents: " + e.getMessage())
+                    .build();
         }
     }
 
@@ -112,8 +137,9 @@ public class AdminResource {
      * Retrieves the content of a single source file for a contest.
      * The file path is sent in the request body.
      * POST /api/admin/contests/{contestId}/srcFile
+     * 
      * @param contestId The ID of the contest.
-     * @param filePath The path of the file to retrieve, sent in the request body.
+     * @param filePath  The path of the file to retrieve, sent in the request body.
      * @return The file content as a plain text response.
      */
     @POST
@@ -128,21 +154,22 @@ public class AdminResource {
             return Response.ok(fileContent).build();
         } catch (IOException e) {
             return Response.status(Response.Status.NOT_FOUND)
-                           .entity("File not found: " + filePath)
-                           .build();
+                    .entity("File not found: " + filePath)
+                    .build();
         } catch (Exception e) {
             e.printStackTrace();
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error retrieving file content: " + e.getMessage())
-                           .build();
+                    .entity("Server error retrieving file content: " + e.getMessage())
+                    .build();
         }
     }
 
     /**
      * Registers a user for a specific contest.
      * POST /api/admin/contests/{contestId}/users/{userId}/register
+     * 
      * @param contestId The ID of the contest.
-     * @param userId The ID of the user to register.
+     * @param userId    The ID of the user to register.
      * @return Response indicating success or failure.
      */
     @POST
@@ -153,24 +180,26 @@ public class AdminResource {
         try {
             boolean already = adminAPI.registerUser(contestId, userId);
             if (already) {
-            	return Response.ok("User " + userId + " joined contest " + contestId + " successfully.").build();            	
+                return Response.ok("User " + userId + " joined contest " + contestId + " successfully.").build();
             } else {
-            	return Response.ok("User " + userId + " registered for contest " + contestId + " successfully.").build();
-            }            
+                return Response.ok("User " + userId + " registered for contest " + contestId + " successfully.")
+                        .build();
+            }
         } catch (IllegalStateException e) {
             return Response.status(Response.Status.BAD_REQUEST)
-                           .entity("Error: " + e.getMessage())
-                           .build();
+                    .entity("Error: " + e.getMessage())
+                    .build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error registering user: " + e.getMessage())
-                           .build();
+                    .entity("Server error registering user: " + e.getMessage())
+                    .build();
         }
     }
 
     /**
      * Retrieves permanent states for all registered users in a contest.
      * GET /api/admin/contests/{contestId}/permanentStates
+     * 
      * @param contestId The ID of the contest.
      * @return A Hashtable mapping userId to PermanentState.
      */
@@ -182,14 +211,15 @@ public class AdminResource {
             return Response.ok(permanentStates).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error retrieving permanent states: " + e.getMessage())
-                           .build();
+                    .entity("Server error retrieving permanent states: " + e.getMessage())
+                    .build();
         }
     }
 
     /**
      * Retrieves admin configuration from properties file.
      * GET /api/admin/config
+     * 
      * @return AdminConfig object containing default values for admin interface.
      */
     @GET
@@ -200,8 +230,8 @@ public class AdminResource {
             return Response.ok(config).build();
         } catch (IOException e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                           .entity("Server error loading admin configuration: " + e.getMessage())
-                           .build();
+                    .entity("Server error loading admin configuration: " + e.getMessage())
+                    .build();
         }
     }
 }

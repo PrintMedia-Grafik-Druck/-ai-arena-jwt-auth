@@ -85,7 +85,8 @@ public class ContestantAPI {
 		Persistence p = Persistence.getInstance(root);
 		ArenaState curr = p.ap.loadArenaState(userId, contestId);
 		System.out.println("Raw arena state: " + curr);
-		if (curr == null || curr.cMaxPrompts == 0) {
+		// Check if state needs to be initialized - check all config values
+		if (curr == null || curr.cMaxPrompts == 0 || curr.cMaxProblemSpeed == 0 || curr.cMaxPromptSpeed == 0) {
 			curr = getUntouchedTimeBasedArenaState();
 			p.ap.saveArenaState(userId, contestId, curr);
 		}
@@ -140,18 +141,18 @@ public class ContestantAPI {
 	}
 
 	// A helper function to recursively delete a directory
-    private static void deleteDirectory(Path path) throws IOException {
-        try (Stream<Path> walk = Files.walk(path)) {
-            walk.sorted((a, b) -> b.compareTo(a)) // reverse order, so files are deleted before directories
-                .forEach(p -> {
-                    try {
-                        Files.delete(p);
-                    } catch (IOException e) {
-                        System.err.println("Failed to delete " + p + ": " + e.getMessage());
-                    }
-                });
-        }
-    }
+	private static void deleteDirectory(Path path) throws IOException {
+		try (Stream<Path> walk = Files.walk(path)) {
+			walk.sorted((a, b) -> b.compareTo(a)) // reverse order, so files are deleted before directories
+					.forEach(p -> {
+						try {
+							Files.delete(p);
+						} catch (IOException e) {
+							System.err.println("Failed to delete " + p + ": " + e.getMessage());
+						}
+					});
+		}
+	}
 
 	public TestResponse test(String userId, AIReply aiReply) throws IOException {
 		long time = System.currentTimeMillis();
@@ -159,52 +160,54 @@ public class ContestantAPI {
 
 		// 1. Get the ProblemMetadata
 		ProblemMetadata pm = admin.getContestState(contestId).problemMetadata;
-		
+
 		// 2. Copy the project tree from the source path
 		int testNumber = testCounter.incrementAndGet();
-		String testPath = Paths.get(root, "contests/", contestId , "users", userId, "tests", String.valueOf(testNumber)).toString();
+		String testPath = Paths.get(root, "contests/", contestId, "users", userId, "tests", String.valueOf(testNumber))
+				.toString();
 		System.out.println("Target test path: " + testPath);
-		
+
 		// Get the destination directory path
-        File destDir = new File(testPath);
-        
-        // Before creating, check if the directory exists from a previous run and delete it
-        if (destDir.exists()) {
-            System.out.println("Test directory already exists. Deleting it now.");
-            try {
-                deleteDirectory(destDir.toPath());
-            } catch (IOException e) {
-                System.err.println("Error deleting existing test directory: " + e.getMessage());
-                // Handle the error or re-throw
-            }
-        }
-        
-        // Now, ensure the directory and its parents exist
-        if (!destDir.exists()) {
-            destDir.mkdirs();
-        }
+		File destDir = new File(testPath);
+
+		// Before creating, check if the directory exists from a previous run and delete
+		// it
+		if (destDir.exists()) {
+			System.out.println("Test directory already exists. Deleting it now.");
+			try {
+				deleteDirectory(destDir.toPath());
+			} catch (IOException e) {
+				System.err.println("Error deleting existing test directory: " + e.getMessage());
+				// Handle the error or re-throw
+			}
+		}
+
+		// Now, ensure the directory and its parents exist
+		if (!destDir.exists()) {
+			destDir.mkdirs();
+		}
 
 		Path sourcePath = Paths.get(pm.srcFolder);
 		System.out.println("Source test path: " + pm.srcFolder);
 		try (Stream<Path> walk = Files.walk(sourcePath)) {
 			walk.filter(source -> !source.equals(sourcePath)) // Exclude the root directory itself
-				.forEach(source -> {
-				try {
-					Path destination = Paths.get(testPath, sourcePath.relativize(source).toString());
-					if (Files.isDirectory(source)) {
-						// For a directory, just create it in the destination
-						Files.createDirectories(destination);
-					} else {
-						// For a file, copy it.
-						Files.copy(source, destination);
-					}
-				} catch (FileAlreadyExistsException e) {
-					System.err.println("File already exists, skipping copy: " + e.getMessage());
-				} catch (IOException e) {
-					e.printStackTrace();
-					throw new RuntimeException("Failed to copy directory tree", e);
-				}
-			});
+					.forEach(source -> {
+						try {
+							Path destination = Paths.get(testPath, sourcePath.relativize(source).toString());
+							if (Files.isDirectory(source)) {
+								// For a directory, just create it in the destination
+								Files.createDirectories(destination);
+							} else {
+								// For a file, copy it.
+								Files.copy(source, destination);
+							}
+						} catch (FileAlreadyExistsException e) {
+							System.err.println("File already exists, skipping copy: " + e.getMessage());
+						} catch (IOException e) {
+							e.printStackTrace();
+							throw new RuntimeException("Failed to copy directory tree", e);
+						}
+					});
 		}
 
 		// Save the file content from the request into the new project folder
@@ -213,7 +216,7 @@ public class ContestantAPI {
 			if (filePath != null) {
 				Path savePath = Paths.get(testPath, filePath);
 				File file = savePath.toFile();
-				
+
 				// CRITICAL FIX: Ensure we only try to save to a file path.
 				if (file.isDirectory()) {
 					System.err.println("Skipping save for directory path: " + savePath);
@@ -236,10 +239,11 @@ public class ContestantAPI {
 		// 3. Run the command from problemMetadata
 		BuildOutput buildOutput = new BuildOutput();
 		try {
-			// FIX: Use the full, absolute path to the mvn executable - performed in admin.html as a param
+			// FIX: Use the full, absolute path to the mvn executable - performed in
+			// admin.html as a param
 			String[] command = pm.testCommand.split(" ");
 			// This line is likely to contain only "mvn", which is what caused the error.
-			
+
 			ProcessBuilder pb = new ProcessBuilder(command);
 			pb.directory(new File(testPath));
 			pb.redirectErrorStream(true);
@@ -256,7 +260,7 @@ public class ContestantAPI {
 
 			// Read the output and populate the BuildOutput object
 			StringBuilder rawOutput = new StringBuilder();
-			for(String line : outputLines) {
+			for (String line : outputLines) {
 				rawOutput.append(line).append("\n");
 			}
 			buildOutput.output = outputLines;
@@ -324,7 +328,8 @@ public class ContestantAPI {
 		savePermanentState(userId, sr.permanentState);
 	}
 
-	private void applyPromptToStateAndGetBonuses(String userId, AIReply aiReply, long time, PromptResponse pr) throws IOException {
+	private void applyPromptToStateAndGetBonuses(String userId, AIReply aiReply, long time, PromptResponse pr)
+			throws IOException {
 		// initial business logic
 		pr.arenaState = getArenaState(userId);
 		pr.bonuses = new ArrayList<Bonus>();
@@ -349,14 +354,15 @@ public class ContestantAPI {
 		saveArenaState(userId, pr.arenaState);
 	}
 
-	private void applyTestToStateAndGetBonuses(String userId, ProblemMetadata pm, AIReply aiReply, long time, TestResponse tr) throws IOException {
+	private void applyTestToStateAndGetBonuses(String userId, ProblemMetadata pm, AIReply aiReply, long time,
+			TestResponse tr) throws IOException {
 		// initial business logic
 		tr.bonuses = new ArrayList<Bonus>();
 		tr.arenaState = getArenaState(userId);
 		tr.problemState = getProblemState(userId);
 
 		// Use MavenOutputReader to parse the build output
-		
+
 		BuildOutput parsedOutput = new MavenOutputReader().getBuildOutput(tr.output.output);
 		tr.output = parsedOutput;
 
@@ -385,7 +391,8 @@ public class ContestantAPI {
 			}
 		}
 		s.timeToSubmitInMillis = tr.arenaState.asOfMillisSinceStart;
-		if (tr.problemState.submissions == null) tr.problemState.submissions = new ArrayList<Submission>();
+		if (tr.problemState.submissions == null)
+			tr.problemState.submissions = new ArrayList<Submission>();
 		tr.problemState.submissions.add(s);
 		tr.problemState.complete = false;
 		saveArenaState(userId, tr.arenaState);

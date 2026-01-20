@@ -34,9 +34,9 @@ public class AdminAPI {
 	public static Map<String, ContestantAPI> contestantAPIs = new HashMap<>();
 
 	public AdminAPI() {
-    	objectMapper = new ObjectMapper();
-        objectMapper.setSerializationInclusion(Include.NON_NULL);
-        objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
+		objectMapper = new ObjectMapper();
+		objectMapper.setSerializationInclusion(Include.NON_NULL);
+		objectMapper.enable(SerializationFeature.INDENT_OUTPUT);
 	}
 
 	/**
@@ -58,7 +58,8 @@ public class AdminAPI {
 		return ArenaConfig.getDataRoot();
 	}
 
-	public void newContest(String contestId, long contestLocalStartTime, long contestLength, String problemMetadata) throws IOException {
+	public void newContest(String contestId, long contestLocalStartTime, long contestLength, String problemMetadata)
+			throws IOException {
 		long startTime = contestLocalStartTime;
 		if (startTime <= 0) {
 			startTime = System.currentTimeMillis() + 120000;
@@ -79,7 +80,7 @@ public class AdminAPI {
 		p.cp.saveContestState(cs);
 		ArenaState config = new ArenaState();
 		config.cAccuracyBonus = 50;
-		config.cMaxProblemSpeed = (int) (contestLength/1000L);
+		config.cMaxProblemSpeed = (int) (contestLength / 1000L);
 		config.cMaxPrompts = 10;
 		config.cMaxPromptSpeed = 180;
 		ContestantAPI ca = new ContestantAPI(this, folder, contestId, config);
@@ -87,7 +88,7 @@ public class AdminAPI {
 	}
 
 	public CurrentContest getCurrentContest() throws IOException {
-		Map<String, ContestState> allContests = getAllContestStates(); 
+		Map<String, ContestState> allContests = getAllContestStates();
 		ContestState result = null;
 		String name = null;
 		// return active
@@ -95,9 +96,11 @@ public class AdminAPI {
 		for (String cid : allContests.keySet()) {
 			ContestState cs = allContests.get(cid);
 			System.out.println("Getting state for contest " + cid);
-			if (cs.active()) { 
+			if (cs.active()) {
 				System.out.println("Found an active contest: " + cid);
-				name = cid; result = cs; break; 
+				name = cid;
+				result = cs;
+				break;
 			}
 		}
 		// or return next contest starting within 30 days
@@ -111,74 +114,99 @@ public class AdminAPI {
 				System.out.println("Now      : " + now);
 				System.out.println("StartTime: " + cs.startTimeMillis);
 				System.out.println("Next     : " + next);
-				if (cs.startTimeMillis >= now && cs.startTimeMillis <= next) { 
+				if (cs.startTimeMillis >= now && cs.startTimeMillis <= next) {
 					System.out.println("Found a future contest: " + cid);
-					name = cid; next = cs.startTimeMillis; result = cs; break; 
+					name = cid;
+					next = cs.startTimeMillis;
+					result = cs;
+					break;
 				}
-			}			
+			}
 		}
 		System.out.println("Current Contest is " + result);
-		if (result == null) return null;
+		if (result == null)
+			return null;
 		CurrentContest cc = new CurrentContest();
 		cc.contestName = name;
 		cc.startTime = result.startTimeMillis;
 		return cc;
 	}
-	
-    /**
-     * Retrieves the ContestState for all contests by reading their respective
-     * folders.
-     *
-     * @return A List of ContestState objects for all found contests.
-     * @throws IOException 
-     */
-    private Map<String, ContestState> getAllContestStates() throws IOException {
-        Map<String, ContestState> allContests = new HashMap<>();
-        File contestsFolder = new File(ArenaConfig.getContestsPath());
 
-        // Check if the contests directory exists and is a directory
-        if (contestsFolder.exists() && contestsFolder.isDirectory()) {
-            File[] contestFolders = contestsFolder.listFiles(File::isDirectory);
+	/**
+	 * Retrieves the ContestState for all contests by reading their respective
+	 * folders.
+	 *
+	 * @return A List of ContestState objects for all found contests.
+	 * @throws IOException
+	 */
+	private Map<String, ContestState> getAllContestStates() throws IOException {
+		Map<String, ContestState> allContests = new HashMap<>();
+		File contestsFolder = new File(ArenaConfig.getContestsPath());
 
-            if (contestFolders != null) {
-                for (File folder : contestFolders) {
-                    String contestId = folder.getName();
-                	System.out.println("Getting contest state for contestId " + contestId);
-                    ContestState state = getContestState(contestId);
-                    if (state != null) {
-                    	System.out.println("Found contest state for contestId " + contestId + ":\n" + state);
-                    	allContests.put(contestId, state);
-                    } else {
-                    	System.out.println("No contest state found for contestId " + contestId);
-                    }
-                }
-            }
-        } else {
-            System.err.println("Contests directory not found at: " + contestsFolder.getAbsolutePath());
-            throw new IOException("Contests directory not found at: " + contestsFolder.getAbsolutePath());
-        }
+		// Check if the contests directory exists and is a directory
+		if (contestsFolder.exists() && contestsFolder.isDirectory()) {
+			File[] contestFolders = contestsFolder.listFiles(File::isDirectory);
 
-        return allContests;
-    }
+			if (contestFolders != null) {
+				for (File folder : contestFolders) {
+					String contestId = folder.getName();
+					System.out.println("Getting contest state for contestId " + contestId);
+					ContestState state = getContestState(contestId);
+					if (state != null) {
+						System.out.println("Found contest state for contestId " + contestId + ":\n" + state);
+						allContests.put(contestId, state);
+					} else {
+						System.out.println("No contest state found for contestId " + contestId);
+					}
+				}
+			}
+		} else {
+			System.err.println("Contests directory not found at: " + contestsFolder.getAbsolutePath());
+			throw new IOException("Contests directory not found at: " + contestsFolder.getAbsolutePath());
+		}
 
-    public ContestState getContestState(String contestId) throws IOException {
+		return allContests;
+	}
+
+	/**
+	 * Retrieves all contest states as a list with contestId included in each state.
+	 * This is the public API method for listing all contests.
+	 *
+	 * @return A List of ContestState objects for all found contests.
+	 * @throws IOException
+	 */
+	public List<ContestState> getAllContestsAsList() throws IOException {
+		Map<String, ContestState> allContests = getAllContestStates();
+		List<ContestState> result = new ArrayList<>();
+		for (Map.Entry<String, ContestState> entry : allContests.entrySet()) {
+			ContestState cs = entry.getValue();
+			cs.contestId = entry.getKey();
+			result.add(cs);
+		}
+		return result;
+	}
+
+	public ContestState getContestState(String contestId) throws IOException {
 		String folder = ArenaConfig.getContestPath(contestId);
 		Persistence p = Persistence.getInstance(folder);
 		return p.cp.loadContestState();
 	}
-	
-    /**
-     * Retrieves the contents of the source folder for a given contest.
-     * The method finds the `srcFolder` from the contest's `ProblemMetadata`
-     * and reads all files within that directory.
-     *
-     * @param contestId The ID of the contest.
-     * @return A Hashtable mapping file paths relative to the `srcFolder` to their contents.
-     * @throws IOException If the contest, problem metadata, or source folder cannot be found.
-     */
+
+	/**
+	 * Retrieves the contents of the source folder for a given contest.
+	 * The method finds the `srcFolder` from the contest's `ProblemMetadata`
+	 * and reads all files within that directory.
+	 *
+	 * @param contestId The ID of the contest.
+	 * @return A Hashtable mapping file paths relative to the `srcFolder` to their
+	 *         contents.
+	 * @throws IOException If the contest, problem metadata, or source folder cannot
+	 *                     be found.
+	 */
 	public Hashtable<String, String> getSrcFolderContents(String contestId) throws IOException {
 		ContestState contestState = getContestState(contestId);
-		if (contestState == null || contestState.problemMetadata == null || contestState.problemMetadata.srcFolder == null) {
+		if (contestState == null || contestState.problemMetadata == null
+				|| contestState.problemMetadata.srcFolder == null) {
 			throw new IOException("Problem metadata or source folder not found for contest: " + contestId);
 		}
 
@@ -208,37 +236,43 @@ public class AdminAPI {
 	}
 
 	/**
-     * Reads the content of a single file given a contest ID and a relative file path.
-     * This method is a companion to `getSrcFolderContents` and handles single file retrieval.
-     *
-     * @param contestId The ID of the contest.
-     * @param filePath The relative path to the file within the contest's source folder.
-     * @return The content of the file as a String.
-     * @throws IOException If the file does not exist, or if the `srcFolder` is not found in the contest metadata.
-     */
-    public String getSrcFileContent(String contestId, String filePath) throws IOException {
-        ContestState contestState = getContestState(contestId);
-        if (contestState == null || contestState.problemMetadata == null || contestState.problemMetadata.srcFolder == null) {
-            throw new IOException("Problem metadata or source folder not found for contest: " + contestId);
-        }
+	 * Reads the content of a single file given a contest ID and a relative file
+	 * path.
+	 * This method is a companion to `getSrcFolderContents` and handles single file
+	 * retrieval.
+	 *
+	 * @param contestId The ID of the contest.
+	 * @param filePath  The relative path to the file within the contest's source
+	 *                  folder.
+	 * @return The content of the file as a String.
+	 * @throws IOException If the file does not exist, or if the `srcFolder` is not
+	 *                     found in the contest metadata.
+	 */
+	public String getSrcFileContent(String contestId, String filePath) throws IOException {
+		ContestState contestState = getContestState(contestId);
+		if (contestState == null || contestState.problemMetadata == null
+				|| contestState.problemMetadata.srcFolder == null) {
+			throw new IOException("Problem metadata or source folder not found for contest: " + contestId);
+		}
 
-        String srcFolder = contestState.problemMetadata.srcFolder;
-        Path folderPath = Paths.get(srcFolder);
-        
-        // Security check to prevent directory traversal attacks
-        Path fullPath = folderPath.resolve(filePath).normalize();
-        if (!fullPath.startsWith(folderPath)) {
-            throw new IOException("Attempted directory traversal detected. The requested file is outside the source directory.");
-        }
+		String srcFolder = contestState.problemMetadata.srcFolder;
+		Path folderPath = Paths.get(srcFolder);
 
-        // Check if the path points to a file that exists
-        if (!Files.exists(fullPath) || !Files.isRegularFile(fullPath)) {
-            throw new IOException("File not found or is not a regular file: " + fullPath);
-        }
+		// Security check to prevent directory traversal attacks
+		Path fullPath = folderPath.resolve(filePath).normalize();
+		if (!fullPath.startsWith(folderPath)) {
+			throw new IOException(
+					"Attempted directory traversal detected. The requested file is outside the source directory.");
+		}
 
-        return Files.readString(fullPath);
-    }
-    
+		// Check if the path points to a file that exists
+		if (!Files.exists(fullPath) || !Files.isRegularFile(fullPath)) {
+			throw new IOException("File not found or is not a regular file: " + fullPath);
+		}
+
+		return Files.readString(fullPath);
+	}
+
 	public boolean registerUser(String contestId, String userId) throws IOException {
 		boolean alreadyRegistered = false;
 		String folder = ArenaConfig.getContestPath(contestId);
@@ -249,16 +283,17 @@ public class AdminAPI {
 			user.userId = userId;
 			user.firstName = userId;
 			user.lastName = userId;
-			if (cs.registeredUsers == null) cs.registeredUsers = new ArrayList<User>();
+			if (cs.registeredUsers == null)
+				cs.registeredUsers = new ArrayList<User>();
 			if (cs.registeredUsers.contains(user)) {
 				alreadyRegistered = true;
 				// deprecating all this to simply return data because you are
 				// just joining the contest and already registered
 
 				// removeUser(user, folder);
-				//cs.registeredUsers.remove(user);
+				// cs.registeredUsers.remove(user);
 				// later do this
-				//throw new IllegalStateException("Cannot register after contest starts");
+				// throw new IllegalStateException("Cannot register after contest starts");
 			} else {
 				cs.registeredUsers.add(user);
 			}
@@ -275,40 +310,40 @@ public class AdminAPI {
 		return alreadyRegistered;
 	}
 
-    public void removeUser(User user, String rootFolder) {
-        // Construct the full path to the folder to remove.
-        // This is the same logic as your original code.
-        Path folderToRemovePath = Paths.get(rootFolder, user.userId);
+	public void removeUser(User user, String rootFolder) {
+		// Construct the full path to the folder to remove.
+		// This is the same logic as your original code.
+		Path folderToRemovePath = Paths.get(rootFolder, user.userId);
 
-        System.out.println("Attempting to remove folder: " + folderToRemovePath);
+		System.out.println("Attempting to remove folder: " + folderToRemovePath);
 
-        // Check if the folder exists to prevent errors.
-        if (Files.exists(folderToRemovePath)) {
-            try {
-                // Use a stream to walk the directory tree in reverse order.
-                // This ensures that all files are deleted before their parent
-                // directories, which is necessary for a successful deletion.
-                Files.walk(folderToRemovePath)
-                     .sorted(Comparator.reverseOrder())
-                     .forEach(path -> {
-                         try {
-                             Files.delete(path);
-                             System.out.println("Successfully deleted: " + path);
-                         } catch (IOException e) {
-                             // Log an error if a specific file or folder cannot be deleted.
-                             System.err.println("Failed to delete " + path + ": " + e.getMessage());
-                         }
-                     });
-                System.out.println("Successfully removed user folder.");
-            } catch (IOException e) {
-                // Handle the case where the directory walk fails.
-                System.err.println("An I/O error occurred during folder deletion: " + e.getMessage());
-            }
-        } else {
-            System.out.println("The user folder does not exist, so no action was taken.");
-        }
-    }
-	
+		// Check if the folder exists to prevent errors.
+		if (Files.exists(folderToRemovePath)) {
+			try {
+				// Use a stream to walk the directory tree in reverse order.
+				// This ensures that all files are deleted before their parent
+				// directories, which is necessary for a successful deletion.
+				Files.walk(folderToRemovePath)
+						.sorted(Comparator.reverseOrder())
+						.forEach(path -> {
+							try {
+								Files.delete(path);
+								System.out.println("Successfully deleted: " + path);
+							} catch (IOException e) {
+								// Log an error if a specific file or folder cannot be deleted.
+								System.err.println("Failed to delete " + path + ": " + e.getMessage());
+							}
+						});
+				System.out.println("Successfully removed user folder.");
+			} catch (IOException e) {
+				// Handle the case where the directory walk fails.
+				System.err.println("An I/O error occurred during folder deletion: " + e.getMessage());
+			}
+		} else {
+			System.out.println("The user folder does not exist, so no action was taken.");
+		}
+	}
+
 	public Hashtable<String, PermanentState> getPermanentStates(String contestId) throws IOException {
 		String folder = ArenaConfig.getContestPath(contestId);
 		Persistence p = Persistence.getInstance(folder);

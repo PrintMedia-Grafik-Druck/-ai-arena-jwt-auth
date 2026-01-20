@@ -46,8 +46,13 @@ function getProblemBonusTimerValue() {
     const elapsedSinceServerFetch = Date.now() - arenaState.serverArenaStateFetchedAt;
     const maxProblemSpeed = arenaState.arenaData.cMaxProblemSpeed || 3000;
     const serverStartTime = arenaState.serverAsOfMillisSinceStart || 0;
-    const remainingTime = maxProblemSpeed - (serverStartTime + elapsedSinceServerFetch) / 1000;
-    return Math.max(0, remainingTime);
+    
+    // Calculate total elapsed time in seconds, ensuring it's not negative
+    const totalElapsedSeconds = Math.max(0, (serverStartTime + elapsedSinceServerFetch) / 1000);
+    
+    // Calculate remaining time, clamped between 0 and maxProblemSpeed
+    const remainingTime = maxProblemSpeed - totalElapsedSeconds;
+    return Math.min(maxProblemSpeed, Math.max(0, remainingTime));
 }
 
 // ============================================
@@ -217,6 +222,7 @@ export function initElements() {
         themeToggle: document.getElementById('themeToggle'),
         registerNavBtn: document.getElementById('registerNavBtn'),
         dashboardBtn: document.getElementById('dashboardBtn'), // Enable this
+        headerUsername: document.getElementById('headerUsername'), // Username display
 
         // Dashboard
         contestList: document.getElementById('contestList'),
@@ -327,6 +333,16 @@ export function showArena() {
     if (elements.arenaPage) elements.arenaPage.classList.remove('hidden');
 }
 
+/**
+ * Update the username display in the header
+ * @param {string} username - The username to display
+ */
+function updateHeaderUsername(username) {
+    if (elements.headerUsername) {
+        elements.headerUsername.textContent = username || '';
+    }
+}
+
 export function showRegister() {
     if (elements.arenaPage) elements.arenaPage.classList.add('hidden');
     if (elements.dashboardPage) elements.dashboardPage.classList.add('hidden'); // Hide dashboard
@@ -347,14 +363,46 @@ export function showDashboard() {
     if (elements.registerPage) elements.registerPage.classList.remove('active');
     if (elements.dashboardPage) elements.dashboardPage.classList.remove('hidden');
 
-    // Load real stats from API if not using fallback
-    if (!USE_FALLBACK) {
-        loadDashboardContestStats();
-    } else {
-        // Use fallback mock data (already in dashboardData)
-        console.log('Using fallback mock data for dashboard stats');
-        renderDashboardList();
+    // Try to fetch real contests from API
+    fetchAllContests().then(success => {
+        if (!success) {
+            console.log('Using fallback mock data for dashboard');
+        }
+        // Load additional stats (registrants, submissions) and render
+        if (!USE_FALLBACK) {
+            loadDashboardContestStats();
+        } else {
+            renderDashboardList();
+        }
+    });
+}
+
+/**
+ * Fetch all contests from backend API
+ * @returns {Promise<boolean>} true if successful, false otherwise
+ */
+async function fetchAllContests() {
+    try {
+        const contests = await callApi('GET', 'admin/contests', null, true);
+        if (contests && Array.isArray(contests)) {
+            arenaState.dashboardData = contests.map(contest => ({
+                id: contest.contestId || contest.id,
+                title: contest.problemMetadata?.problemName || 'Unnamed Contest',
+                difficulty: contest.problemMetadata?.difficulty || 'Medium',
+                registrants: contest.registeredUsers?.length || 0,
+                submissions: 0, // Will be fetched separately
+                completed: contest.endTimeMillis < Date.now(),
+                userRegistered: false, // Needs user context
+                userSubmitted: false,
+                startTime: contest.startTimeMillis
+            }));
+            console.log(`Loaded ${arenaState.dashboardData.length} contests from API`);
+            return true;
+        }
+    } catch (e) {
+        console.log('Failed to fetch contests from API:', e.message);
     }
+    return false;
 }
 
 // ============================================
@@ -622,11 +670,24 @@ export function renderSidebarContent() {
     if (arenaState.activeLeftTab === 'problem') {
         const problemText = arenaState.problemMetadata?.problemStatement ||
             mockProblemMetadata.problemStatement;
-        elements.sidebarContent.innerHTML = `<pre>${problemText}</pre>`;
+        
+        // Parse markdown with marked.js if available
+        // Handle escaped newlines (\n as literal string) by converting to actual newlines
+        let htmlContent;
+        if (typeof marked !== 'undefined') {
+            // Convert escaped \n to actual newlines, then parse markdown
+            const normalizedText = problemText.replace(/\\n/g, '\n');
+            htmlContent = marked.parse(normalizedText);
+        } else {
+            // Fallback to pre tag if marked.js not loaded
+            htmlContent = `<pre>${problemText}</pre>`;
+        }
+        elements.sidebarContent.innerHTML = `<div class="problem-markdown">${htmlContent}</div>`;
     } else {
         renderFileTree();
     }
 }
+
 
 function renderFileTree() {
     const fileSystem = arenaState.fileSystem.length > 0
@@ -901,10 +962,10 @@ export function disableSplitMode() {
 // Status Bar Updates
 // ============================================
 export function updateStatusBars() {
-    // Skip if bonus-bar-mock.js is handling status bars
-    if (window.statusBarMock) return;
-
-    const data = arenaState.arenaData || mockArenaState;
+    // Use real data from arenaState if available
+    // Only let mock handle it if we have no real data
+    const data = arenaState.arenaData;
+    if (!data && window.statusBarMock) return;
     if (!data) return;
 
     // Bar 1: Current Score
@@ -1112,10 +1173,14 @@ export async function handleGenerate() {
 
         arenaState.buildLog += `[${new Date().toLocaleTimeString()}] Generation complete.\n`;
 
-        // Update mock state
+        // Update mock state - call status bar mock to decrement prompts
         if (arenaState.arenaData) {
             arenaState.arenaData.promptsUsed++;
             arenaState.arenaData.asOfMillisSincePrompt = 0;
+        }
+        // Also update the status bar mock system if it's running
+        if (window.statusBarMock) {
+            window.statusBarMock.usePrompt();
         }
 
         updateStatusBars();
@@ -1226,6 +1291,10 @@ export async function handleTest() {
         if (arenaState.arenaData) {
             arenaState.arenaData.currentAccuracy = mockResult.accuracy;
         }
+        // Also update the status bar mock system if it's running
+        if (window.statusBarMock) {
+            window.statusBarMock.runTest(mockResult.accuracy);
+        }
 
         updateStatusBars();
 
@@ -1322,6 +1391,9 @@ export async function handleRegister(isJoin = false) {
     arenaState.contestId = contestId;
     arenaState.userId = userId;
 
+    // Update username display in header
+    updateHeaderUsername(userId);
+
     // Try real API registration
     try {
         const url = `admin/contests/${contestId}/users/${userId}/register`;
@@ -1409,6 +1481,9 @@ export async function handleRegister(isJoin = false) {
 async function enterArenaFromDashboard(contest) {
     arenaState.contestId = contest.id;
     arenaState.userId = 'dashboard-user'; // Mock user ID
+
+    // Update username display in header
+    updateHeaderUsername(arenaState.userId);
 
     // Use mock data for arena
     arenaState.arenaData = { ...mockArenaState };

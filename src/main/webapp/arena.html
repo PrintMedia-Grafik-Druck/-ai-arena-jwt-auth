@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700&display=swap"
         rel="stylesheet">
+    <!-- Markdown parser for Problem panel -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="stylesheet" href="css/arena.css">
 </head>
 
@@ -72,6 +74,7 @@
                         Warm</span></span>
             </div>
             <div class="header-right">
+                <span class="header-username" id="headerUsername"></span>
                 <button class="btn" id="dashboardBtn">Dashboard</button>
                 <button class="btn btn-primary" id="registerNavBtn">Register</button>
                 <button class="btn-icon" id="themeToggle" title="Toggle theme">
@@ -361,8 +364,9 @@
 
     <!-- JavaScript Modules -->
     <script type="module" src="js/arena-ui.js"></script>
-    <!-- Status Bar Mock for Testing (comment out for production) -->
+    <!-- Status Bar Mock for Testing (DISABLED - was conflicting with real backend data)
     <script type="module" src="js/bonus-bar-mock.js"></script>
+    -->
 </body>
 
 </html>

@@ -11,7 +11,8 @@ import com.terra.vibe.arena.pojo.transport.AIReply;
 import com.terra.vibe.arena.pojo.transport.PromptResponse;
 import com.terra.vibe.arena.pojo.transport.SubmitResponse;
 import com.terra.vibe.arena.pojo.transport.TestResponse;
-import com.terra.vibe.arena.pojo.CurrentContest; // Added this import
+import com.terra.vibe.arena.pojo.CurrentContest;
+import com.terra.vibe.arena.pojo.ContestState;
 import javax.ws.rs.Consumes;
 import javax.ws.rs.GET;
 import javax.ws.rs.POST;
@@ -25,14 +26,16 @@ import java.io.IOException;
 
 /**
  * REST Resource for Contestant API operations.
- * Exposes endpoints for users to interact with contests, problems, and submissions.
+ * Exposes endpoints for users to interact with contests, problems, and
+ * submissions.
  */
 @Path("/contestant")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON) // This applies to all methods by default
 public class ContestantResource {
 
-    // In a real application, these would ideally be injected (e.g., using CDI or Spring)
+    // In a real application, these would ideally be injected (e.g., using CDI or
+    // Spring)
     // or managed as singletons for efficiency and proper lifecycle.
     // For this example, we'll create them per request or use a simplified approach.
     private final AdminAPI adminAPI;
@@ -50,14 +53,44 @@ public class ContestantResource {
 
     /**
      * Helper to get a ContestantAPI instance, as it needs contestId from path.
+     * First checks if one exists in AdminAPI.contestantAPIs (set when contest was
+     * created).
+     * If not, creates one with config derived from the persisted ContestState.
+     * 
      * @param contestId The contest ID.
-     * @return A new ContestantAPI instance.
+     * @return A ContestantAPI instance with correct contest-specific configuration.
      */
     private ContestantAPI getContestantAPI(String contestId) {
-        // This instantiates ContestantAPI for each request, which might not be optimal
-        // depending on ContestantAPI's internal state/resource usage.
-        // For a simple demo, it's acceptable.
-        // Uses ArenaConfig to get the root path instead of hardcoded value
+        // First, try to get the existing ContestantAPI from the admin's map
+        // (this is set when contest is created via AdminAPI.newContest)
+        ContestantAPI existing = AdminAPI.contestantAPIs.get(contestId);
+        if (existing != null) {
+            return existing;
+        }
+
+        // If not in map (e.g., after server restart), load config from persisted
+        // ContestState
+        try {
+            ContestState contestState = adminAPI.getContestState(contestId);
+            if (contestState != null) {
+                // Calculate cMaxProblemSpeed from the persisted contest times
+                long contestLength = contestState.endTimeMillis - contestState.startTimeMillis;
+                ArenaState config = new ArenaState();
+                config.cAccuracyBonus = 50;
+                config.cMaxProblemSpeed = (int) (contestLength / 1000L);
+                config.cMaxPrompts = 10;
+                config.cMaxPromptSpeed = 180;
+
+                ContestantAPI ca = new ContestantAPI(adminAPI, ArenaConfig.getDataRoot(), contestId, config);
+                // Cache it for future requests
+                AdminAPI.contestantAPIs.put(contestId, ca);
+                return ca;
+            }
+        } catch (Exception e) {
+            System.err.println("Failed to load contest state for " + contestId + ": " + e.getMessage());
+        }
+
+        // Fallback to default config if contest state can't be loaded
         return new ContestantAPI(adminAPI, ArenaConfig.getDataRoot(), contestId, DEFAULT_ARENA_CONFIG);
     }
 
@@ -66,7 +99,8 @@ public class ContestantResource {
      * GET /api/contestant/contests/current
      *
      * @return A JSON object containing the current contest's name and start time,
-     * or a 404 Not Found response if no active or upcoming contest is found.
+     *         or a 404 Not Found response if no active or upcoming contest is
+     *         found.
      */
     @GET
     @Path("/contests/current")
@@ -90,8 +124,9 @@ public class ContestantResource {
     /**
      * Retrieves the arena state for a specific user in a contest.
      * GET /api/contestant/contests/{contestId}/users/{userId}/arenaState
+     * 
      * @param contestId The ID of the contest.
-     * @param userId The ID of the user.
+     * @param userId    The ID of the user.
      * @return The ArenaState object.
      */
     @GET
@@ -135,8 +170,9 @@ public class ContestantResource {
     /**
      * Retrieves the problem state for a specific user.
      * GET /api/contestant/contests/{contestId}/users/{userId}/problemState
+     * 
      * @param contestId The ID of the contest.
-     * @param userId The ID of the user.
+     * @param userId    The ID of the user.
      * @return The ProblemState object.
      */
     @GET
@@ -157,8 +193,9 @@ public class ContestantResource {
     /**
      * Retrieves the permanent state for a specific user.
      * GET /api/contestant/contests/{contestId}/users/{userId}/permanentState
+     * 
      * @param contestId The ID of the contest.
-     * @param userId The ID of the user.
+     * @param userId    The ID of the user.
      * @return The PermanentState object.
      */
     @GET
@@ -179,9 +216,10 @@ public class ContestantResource {
     /**
      * Submits a prompt for a user.
      * POST /api/contestant/contests/{contestId}/users/{userId}/prompt
+     * 
      * @param contestId The ID of the contest.
-     * @param userId The ID of the user.
-     * @param prompt The prompt text to submit.
+     * @param userId    The ID of the user.
+     * @param prompt    The prompt text to submit.
      * @return The PromptResponse object.
      */
     @POST
@@ -204,9 +242,10 @@ public class ContestantResource {
     /**
      * Submits an AI reply for testing.
      * POST /api/contestant/contests/{contestId}/users/{userId}/test
+     * 
      * @param contestId The ID of the contest.
-     * @param userId The ID of the user.
-     * @param aiReply The AIReply object from the request body.
+     * @param userId    The ID of the user.
+     * @param aiReply   The AIReply object from the request body.
      * @return The TestResponse object.
      */
     @POST
@@ -228,8 +267,9 @@ public class ContestantResource {
     /**
      * Submits a final solution for a user.
      * POST /api/contestant/contests/{contestId}/users/{userId}/submit
+     * 
      * @param contestId The ID of the contest.
-     * @param userId The ID of the user.
+     * @param userId    The ID of the user.
      * @return The SubmitResponse object.
      */
     @POST

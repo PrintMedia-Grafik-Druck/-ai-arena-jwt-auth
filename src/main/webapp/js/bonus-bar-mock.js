@@ -4,6 +4,8 @@
  * This module provides mock functionality for testing the arena status bars
  * without requiring a backend connection.
  * 
+ * IMPORTANT: This mock is DISABLED when USE_FALLBACK is false (using real backend).
+ * 
  * Features:
  * - Mock contest timer progression
  * - Mock prompt usage (decrement prompts)
@@ -12,12 +14,25 @@
  * - Debug panel with buttons to trigger different states
  */
 
+import { USE_FALLBACK } from './globals.js';
+
+// ============================================
+// Check if mock should be enabled
+// ============================================
+// When USE_FALLBACK is false, we're using real backend data,
+// so the mock should NOT run or it will overwrite real values!
+const MOCK_ENABLED = USE_FALLBACK;
+
+if (!MOCK_ENABLED) {
+    console.log('[StatusBarMock] DISABLED - using real backend data (USE_FALLBACK=false)');
+}
+
 // ============================================
 // Mock State Configuration
 // ============================================
 
 // Set to true to show debug panel on page load, false to hide
-const DEBUG_PANEL_ENABLED = true;
+const DEBUG_PANEL_ENABLED = MOCK_ENABLED && true;
 
 const STATUS_BAR_CONFIG = {
     totalTime: 3000,        // 3000 seconds (50 minutes)
@@ -484,6 +499,11 @@ window.statusBarMock = {
 // Auto-initialization
 // ============================================
 const autoInit = () => {
+    // Only initialize mock if enabled (USE_FALLBACK is true)
+    if (!MOCK_ENABLED) {
+        return; // Don't run mock when using real backend
+    }
+    
     // Set initial mock values
     initMock({
         timeElapsed: 358,           // ~6 minutes elapsed
