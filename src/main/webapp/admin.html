@@ -74,8 +74,10 @@
             cursor: pointer;
         }
     </style>
+    <link rel="stylesheet" href="css/auth.css">
 </head>
 <body class="bg-gray-900 font-sans antialiased">
+    <div id="auth-container"></div>
 
     <!-- Modal for alerts -->
     <div id="alertModal" class="modal">
@@ -150,6 +152,10 @@
     </div>
 
     <script>
+        // Initialize Authentication
+        if (typeof AUTH !== "undefined") {
+            AUTH.init();
+        }
         /**
          * Automatically deduce the API base URL from the current page location.
          * Extracts: protocol, host (hostname:port), and context path (first segment of pathname).

@@ -1,0 +1,81 @@
+/* Authentication UI Styles */
+#auth-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#auth-container .header-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: currentColor;
+}
+
+#auth-container .btn-icon {
+    background: none;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: currentColor;
+    padding: 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+}
+
+#auth-container .btn-icon:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+#auth-container .btn-icon:active {
+    transform: scale(0.95);
+}
+
+#auth-container .spinner {
+    width: 24px;
+    height: 24px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Responsive: Hide handle text on small screens */
+@media (max-width: 768px) {
+    #auth-container .header-title {
+        display: none;
+    }
+}
+
+/* Dark theme support */
+[data-theme="dark"] #auth-container .btn-icon {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] #auth-container .btn-icon:hover {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+/* Light theme support */
+[data-theme="light"] #auth-container .btn-icon {
+    border-color: rgba(0, 0, 0, 0.2);
+    color: #333;
+}
+
+[data-theme="light"] #auth-container .btn-icon:hover {
+    background: rgba(0, 0, 0, 0.05);
+    border-color: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] #auth-container .spinner {
+    border-color: rgba(0, 0, 0, 0.2);
+    border-top-color: #333;
+}

@@ -719,3 +719,95 @@ For issues and questions:
 ## License
 
 [Add license information here]
+
+
+## Authentication
+
+The AI Arena now supports Topcoder authentication for personalized user experiences.
+
+### Features
+
+- **Login/Logout**: Users can authenticate with their Topcoder credentials
+- **Member Profile**: Display authenticated user's handle in the header
+- **Token Management**: Automatic JWT token refresh before expiration
+- **Secure Storage**: Tokens stored in memory only (not localStorage)
+
+### Frontend Implementation
+
+**File**: src/main/webapp/js/auth.js
+
+Functions:
+- initAuth(): Initialize authentication on page load
+- login(): Redirect to Topcoder login
+- logout(): Clear authentication and logout
+- getAuthToken(): Get current JWT token
+- getMemberInfo(): Decode JWT and extract member info
+- updateAuthUI(): Update header based on auth state
+
+**HTML Integration**:
+- arena.html: Added auth.js script tag
+- admin.html: Added auth.js script tag
+
+### Backend Implementation
+
+**File**: src/main/java/com/terra/vibe/arena/rest/AuthenticationResource.java
+
+REST Endpoints:
+- GET /api/auth/status: Check authentication status
+- GET /api/auth/profile: Get member profile information
+- POST /api/auth/refresh: Refresh JWT token
+- OPTIONS /api/auth/*: CORS preflight support
+
+**JWT Validation**: src/main/java/com/terra/vibe/arena/rest/JWTHelper.java
+- Decodes and validates JWT tokens
+- Checks token expiration
+- Validates algorithm (RS256/HS256)
+- Extracts member handle from claims
+
+### Testing
+
+**Backend Tests**: src/test/java/com/terra/vibe/arena/rest/AuthenticationResourceTest.java
+- 9 JUnit 5 tests covering all endpoints
+- Mock JWT tokens for testing
+- CORS header validation
+
+**Frontend Tests**: src/main/webapp/js/auth.test.js
+- 13 Jest tests for auth.js
+- JWT decode validation
+- UI state management tests
+
+Run tests with mvn test and npm test
+
+### Configuration
+
+**CORS**: Configured for all authentication endpoints
+- Access-Control-Allow-Origin: *
+- Access-Control-Allow-Methods: GET, POST, OPTIONS
+- Access-Control-Allow-Headers: Authorization, Content-Type
+
+**Token Sources**:
+- Authorization header: Bearer token
+- Cookie: tcjwt (V2 token support)
+- URL parameter: token (for Topcoder redirect)
+
+### Security
+
+- Tokens stored in memory only (not localStorage or sessionStorage)
+- Automatic token refresh 5 minutes before expiration
+- JWT signature validation with algorithm check
+- HTTPS required for production deployment
+
+### Topcoder Integration
+
+**Login URL**: https://accounts.topcoder.com/member?retUrl={returnUrl}
+
+**Logout URL**: https://accounts.topcoder.com/member/logout?retUrl={returnUrl}
+
+**Member API**: https://api.topcoder.com/v5/members/{handle}
+
+### Development
+
+For local development authentication works with Topcoder development environment.
+
+Test accounts available in the challenge forum.
+

@@ -12,9 +12,11 @@
     <!-- Markdown parser for Problem panel -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <link rel="stylesheet" href="css/arena.css">
+    <link rel="stylesheet" href="css/auth.css">
 </head>
 
 <body data-theme="dark">
+    <div id="auth-container"></div>
 
     <!-- Contest End Banner -->
     <div class="contest-end-banner" id="contestEndBanner">
@@ -368,6 +370,12 @@
     <script type="module" src="js/bonus-bar-mock.js"></script>
     -->
     <script src="js/auth.js"></script>
+    <script>
+        // Initialize Authentication
+        if (typeof AUTH !== "undefined") {
+            AUTH.init();
+        }
+    </script>
 </body>
 
 </html>

@@ -283,7 +283,7 @@ describe('Mock Arena Data Structure', () => {
 describe('UI Helper Functions', () => {
     test('should format score with commas correctly', () => {
         const score = 308898;
-        const formatted = score.toLocaleString();
+        const formatted = score.toLocaleString('en-US');
         expect(formatted).toBe('308,898');
     });
 

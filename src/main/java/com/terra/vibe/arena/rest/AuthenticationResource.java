@@ -1,183 +1,132 @@
 package com.terra.vibe.arena.rest;
 
-import javax.ws.rs.*;
-import javax.ws.rs.core.*;
-import javax.servlet.http.Cookie;
-import java.util.Base64;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
-import java.io.IOException;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.terra.vibe.arena.helper.JWTHelper;
 
-@Path("/api/auth")
+import javax.servlet.http.HttpServletRequest;
+import javax.ws.rs.*;
+import javax.ws.rs.core.Context;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
+
+@Path("/auth")
+@Produces(MediaType.APPLICATION_JSON)
+@Consumes(MediaType.APPLICATION_JSON)
 public class AuthenticationResource {
-    private static final OkHttpClient HTTP_CLIENT = new OkHttpClient();
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
 
     @GET
     @Path("/status")
-    @Produces(MediaType.APPLICATION_JSON)
-    public javax.ws.rs.core.Response getStatus(@Context HttpHeaders headers) {
+    public Response getAuthenticationStatus(@Context HttpServletRequest request) {
         try {
-            String token = extractToken(headers);
+            String token = extractToken(request);
             if (token == null) {
-                return buildCorsResponse(javax.ws.rs.core.Response.status(401))
-                    .entity("{\"error\":\"Missing token\"}").build();
+                return createErrorResponse("Missing or invalid Authorization header", 401);
             }
 
-            JsonNode claims = decodeToken(token);
-            if (claims == null) {
-                return buildCorsResponse(javax.ws.rs.core.Response.status(401))
-                    .entity("{\"error\":\"Invalid token\"}").build();
+            JsonNode decoded = decodeToken(token);
+            if (decoded == null) {
+                return createErrorResponse("Invalid or expired token", 401);
             }
 
-            boolean authenticated = !isExpired(claims);
-            String handle = claims.has("handle") ? claims.get("handle").asText() : 
-                           claims.has("sub") ? claims.get("sub").asText() : "Unknown";
+            ObjectNode response = objectMapper.createObjectNode();
+            response.put("authenticated", true);
+            response.set("user", decoded);
 
-            String json = String.format("{\"authenticated\":%b,\"handle\":\"%s\"}", 
-                                       authenticated, handle);
-            return buildCorsResponse(javax.ws.rs.core.Response.ok()).entity(json).build();
+            return Response.ok(response).build();
+
         } catch (Exception e) {
             e.printStackTrace();
-            return buildCorsResponse(javax.ws.rs.core.Response.status(500))
-                .entity("{\"error\":\"Server error\"}").build();
+            return createErrorResponse("Authentication check failed", 500);
         }
     }
 
     @GET
     @Path("/profile")
-    @Produces(MediaType.APPLICATION_JSON)
-    public javax.ws.rs.core.Response getProfile(@Context HttpHeaders headers) {
+    public Response getUserProfile(@Context HttpServletRequest request) {
         try {
-            String token = extractToken(headers);
+            String token = extractToken(request);
             if (token == null) {
-                return buildCorsResponse(javax.ws.rs.core.Response.status(401))
-                    .entity("{\"error\":\"Missing token\"}").build();
+                return createErrorResponse("Missing or invalid Authorization header", 401);
             }
 
-            JsonNode claims = decodeToken(token);
-            if (claims == null || isExpired(claims)) {
-                return buildCorsResponse(javax.ws.rs.core.Response.status(401))
-                    .entity("{\"error\":\"Invalid token\"}").build();
+            JsonNode decoded = decodeToken(token);
+            if (decoded == null) {
+                return createErrorResponse("Invalid or expired token", 401);
             }
 
-            String handle = claims.has("handle") ? claims.get("handle").asText() : 
-                           claims.has("sub") ? claims.get("sub").asText() : "Unknown";
+            ObjectNode profile = objectMapper.createObjectNode();
             
-            // Fetch profile from Topcoder API
-            JsonNode profile = fetchProfile(handle);
-            
-            String userId = profile != null && profile.has("userId") ? 
-                          profile.get("userId").asText() : "";
-            String email = profile != null && profile.has("email") ? 
-                         profile.get("email").asText() : "";
+            if (decoded.has("sub")) {
+                profile.put("username", decoded.get("sub").asText());
+            }
+            if (decoded.has("email")) {
+                profile.put("email", decoded.get("email").asText());
+            }
+            if (decoded.has("role")) {
+                profile.put("role", decoded.get("role").asText());
+            }
+            if (decoded.has("userId")) {
+                profile.put("userId", decoded.get("userId").asText());
+            }
+            if (decoded.has("exp")) {
+                profile.put("tokenExpiry", decoded.get("exp").asLong());
+            }
 
-            String json = String.format("{\"handle\":\"%s\",\"userId\":\"%s\",\"email\":\"%s\"}", 
-                                       handle, userId, email);
-            return buildCorsResponse(javax.ws.rs.core.Response.ok()).entity(json).build();
+            return Response.ok(profile).build();
+
         } catch (Exception e) {
             e.printStackTrace();
-            return buildCorsResponse(javax.ws.rs.core.Response.status(500))
-                .entity("{\"error\":\"Server error\"}").build();
+            return createErrorResponse("Failed to retrieve profile", 500);
         }
     }
 
     @POST
     @Path("/refresh")
-    @Produces(MediaType.APPLICATION_JSON)
-    public javax.ws.rs.core.Response refreshToken(@Context HttpHeaders headers) {
+    public Response refreshToken(@Context HttpServletRequest request) {
         try {
-            String token = extractToken(headers);
+            String token = extractToken(request);
             if (token == null) {
-                return buildCorsResponse(javax.ws.rs.core.Response.status(401))
-                    .entity("{\"error\":\"Missing token\"}").build();
+                return createErrorResponse("Missing or invalid Authorization header", 401);
             }
 
-            JsonNode claims = decodeToken(token);
-            if (claims == null || isExpired(claims)) {
-                return buildCorsResponse(javax.ws.rs.core.Response.status(401))
-                    .entity("{\"error\":\"Expired token\"}").build();
+            JsonNode decoded = decodeToken(token);
+            if (decoded == null) {
+                return createErrorResponse("Invalid or expired token", 401);
             }
 
-            // For now, return same token (real implementation would generate new one)
-            String json = String.format("{\"token\":\"%s\"}", token);
-            return buildCorsResponse(javax.ws.rs.core.Response.ok()).entity(json).build();
+            ObjectNode response = objectMapper.createObjectNode();
+            response.put("message", "Token refresh functionality requires backend token generation");
+            response.put("currentToken", token);
+            response.set("user", decoded);
+
+            return Response.ok(response).build();
+
         } catch (Exception e) {
             e.printStackTrace();
-            return buildCorsResponse(javax.ws.rs.core.Response.status(500))
-                .entity("{\"error\":\"Server error\"}").build();
+            return createErrorResponse("Token refresh failed", 500);
         }
     }
 
-    @OPTIONS
-    @Path("/{path:.*}")
-    public javax.ws.rs.core.Response handleCors() {
-        return buildCorsResponse(javax.ws.rs.core.Response.ok()).build();
-    }
-
-    private String extractToken(HttpHeaders headers) {
-        // Try Authorization header first
-        String auth = headers.getHeaderString("Authorization");
-        if (auth != null && auth.startsWith("Bearer ")) {
-            return auth.substring(7);
+    private String extractToken(HttpServletRequest request) {
+        String authHeader = request.getHeader("Authorization");
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
         }
-        
-        // Try V2 cookie
-        javax.ws.rs.core.Cookie cookie = headers.getCookies().get("tcjwt");
-        if (cookie != null) {
-            return cookie.getValue();
-        }
-        
         return null;
     }
 
     private JsonNode decodeToken(String token) {
-        try {
-            String[] parts = token.split("\\.");
-            if (parts.length != 3) return null;
-
-            byte[] decodedBytes = Base64.getUrlDecoder().decode(parts[1]);
-            String payload = new String(decodedBytes);
-            return MAPPER.readTree(payload);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return null;
-        }
+        return JWTHelper.decodeAndValidate(token);
     }
 
-    private boolean isExpired(JsonNode claims) {
-        if (!claims.has("exp")) return false;
-        long exp = claims.get("exp").asLong();
-        long now = System.currentTimeMillis() / 1000;
-        return exp < now;
-    }
-
-    private JsonNode fetchProfile(String handle) {
-        try {
-            Request request = new Request.Builder()
-                .url("https://api.topcoder.com/v5/members/" + handle)
-                .build();
-
-            try (Response response = HTTP_CLIENT.newCall(request).execute()) {
-                if (response.isSuccessful() && response.body() != null) {
-                    return MAPPER.readTree(response.body().string());
-                }
-            }
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
-
-    private javax.ws.rs.core.Response.ResponseBuilder buildCorsResponse(
-            javax.ws.rs.core.Response.ResponseBuilder builder) {
-        return builder
-            .header("Access-Control-Allow-Origin", "*")
-            .header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            .header("Access-Control-Allow-Headers", "Authorization, Content-Type")
-            .header("Access-Control-Max-Age", "3600");
+    private Response createErrorResponse(String message, int status) {
+        ObjectNode error = objectMapper.createObjectNode();
+        error.put("error", message);
+        error.put("authenticated", false);
+        return Response.status(status).entity(error).build();
     }
 }
