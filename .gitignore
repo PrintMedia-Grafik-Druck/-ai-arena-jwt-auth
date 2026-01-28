@@ -89,3 +89,10 @@ Thumbs.db
 # src/main/webapp/package-lock.json
 src/main/resources/global.properties
 .claude
+
+# TopCoder Submission Artifacts
+*.zip
+TOPCODER_SUBMISSION.txt
+*.security_backup
+*.backup
+*.bak
