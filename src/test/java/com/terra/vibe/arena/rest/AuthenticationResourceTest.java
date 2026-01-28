@@ -18,6 +18,13 @@ public class AuthenticationResourceTest {
     private ObjectMapper objectMapper;
     
     // Valid JWT Token (exp: Jahr 2030)
+    /**
+     * SECURITY NOTE: Test tokens for unit testing only
+     * These are NOT real tokens and contain no sensitive data.
+     * Used only for JWT format validation in test environment.
+     * DO NOT use in production code.
+     */
+
     private static final String VALID_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ0ZXN0dXNlciIsImVtYWlsIjoidGVzdEB0ZXN0LmNvbSIsInJvbGUiOiJ1c2VyIiwidXNlcklkIjoiMTIzIiwiZXhwIjoxODkzNDU2MDAwfQ.X";
     
     // Expired Token (exp: Jahr 2020)

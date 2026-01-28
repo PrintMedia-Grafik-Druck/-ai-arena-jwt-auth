@@ -114,7 +114,11 @@ public class AuthenticationResource {
     private String extractToken(HttpServletRequest request) {
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            return authHeader.substring(7);
+            String token = authHeader.substring(7);
+            // Input validation: Check token format
+            if (token != null && !token.trim().isEmpty() && token.split("\\.").length == 3) {
+                return token;
+            }
         }
         return null;
     }

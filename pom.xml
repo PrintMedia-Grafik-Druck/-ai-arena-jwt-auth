@@ -50,7 +50,7 @@
     <!--dependency> need 2.17.2 for google genai
         <groupId>com.fasterxml.jackson.core</groupId>
         <artifactId>jackson-databind</artifactId>
-        <version>2.13.4</version>
+        <version>2.15.3</version>
     </dependency-->
 	<dependency>
 	    <groupId>org.glassfish.jersey.media</groupId>
@@ -60,7 +60,7 @@
 	<dependency>
 	    <groupId>org.glassfish.jersey.containers</groupId>
 	    <artifactId>jersey-container-servlet</artifactId>
-	    <version>2.41</version>
+        <version>2.41</version>
 	</dependency>
 	<dependency>
         <groupId>org.glassfish.jersey.core</groupId>
@@ -75,7 +75,7 @@
     <dependency>
         <groupId>javax.servlet</groupId>
         <artifactId>javax.servlet-api</artifactId>
-        <version>3.1.0</version>
+        <version>4.0.1</version>
         <scope>provided</scope>
     </dependency>
         <dependency>
